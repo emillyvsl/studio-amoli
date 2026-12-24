@@ -1,0 +1,40 @@
+.booking-header{--purple-dark:#6c4d83;--purple:#895fa8;--gold:#c3a05c;--gold-line:#d9c398;--offwhite:white;line-height:1.55}
+.booking-header a{text-decoration:none}
+.booking-header{position:sticky;top:0;z-index:20;background:rgba(253,252,248,.97);border-bottom:1px solid #eae4e6}
+.booking-header .nav-wrap{max-width:1370px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;padding:0 4.5%;height:84px;gap:35px}
+.booking-header .brand{flex:0 0 auto;display:inline-flex}
+.booking-header .brand-image{display:block;width:145px;height:76px;overflow:hidden;position:relative;background:transparent}
+.booking-header .brand-image img{display:block;width:100%;height:100%;object-fit:contain;background:transparent}
+.booking-header nav{display:flex;align-items:center;gap:37px;align-self:stretch}
+.booking-header nav a{font-weight:700;color:#625568;font-size:15px;position:relative;display:flex;align-items:center;padding:0 2px}
+.booking-header nav a:hover,.booking-header nav a.active{color:var(--purple-dark)}
+.booking-header nav a.active:after{content:"";position:absolute;bottom:17px;left:2px;right:2px;height:2px;background:var(--purple);border-radius:5px}
+.booking-header .button{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:13px 23px;background:var(--purple-dark);color:white;border:1px solid transparent;border-radius:6px;font-weight:700;font-size:15px;line-height:1.35;transition:background .18s,transform .18s;min-height:46px;text-align:center;white-space:normal}
+.booking-header .button:hover{background:#49225e;transform:translateY(-2px)}
+.booking-header .sparkle{font-size:17px;color:#f4e4a5}
+.booking-header .hamburger{display:none;background:none;border:0;padding:12px;order:1}
+.booking-header .hamburger span{display:block;height:2px;width:23px;background:var(--purple-dark);margin:5px}
+@media(max-width:1100px){
+  .booking-header nav{gap:20px}
+  .booking-header .nav-wrap{gap:18px}
+}
+@media(max-width:780px){
+  .booking-header .nav-wrap{height:70px;padding:0 5%;gap:10px}
+  .booking-header .brand-image{width:110px;height:58px}
+  .booking-header nav{display:none;position:absolute;top:70px;left:0;right:0;background:var(--offwhite);padding:14px 5% 22px;flex-direction:column;align-items:stretch;gap:0;box-shadow:0 12px 18px #301e3c19}
+  .booking-header nav.open{display:flex}
+  .booking-header nav a{padding:13px 5px}
+  .booking-header nav a.active:after{bottom:8px;width:25px}
+  .booking-header .hamburger{display:block;margin-left:0}
+  .booking-header .nav-book{margin-left:auto;font-size:13px;padding:11px 12px;min-height:40px;gap:4px}
+  .booking-header .nav-book .sparkle{font-size:14px}
+}
+@media(min-width:781px){
+  .booking-header nav a{align-self:stretch}
+  .booking-header nav a.active:after{bottom:17px}
+}
+.booking-header{background:rgba(255,255,255,.98);border-bottom-color:var(--gold-line)}
+.booking-header nav a.active:after{background:var(--gold)}
+.booking-header .button{background:var(--purple-dark);border-color:var(--purple-dark)}
+.booking-header .button:hover{background:#563b6a;border-color:#563b6a}
+.booking-header .sparkle{color:var(--gold)}

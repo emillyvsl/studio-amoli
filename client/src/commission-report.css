@@ -1,0 +1,45 @@
+.commission-report{display:grid;gap:20px;min-width:0;color:#33283c;font:14px/1.5 var(--sans)}
+.commission-options,.commission-receipt{background:white;border:1px solid #e5dcec;border-radius:12px;padding:clamp(16px,2.4vw,32px);min-width:0;overflow-wrap:anywhere}
+.commission-report h2,.commission-report h3{margin:0;font:700 21px/1.3 var(--sans);color:#523665}
+.commission-options p{margin:10px 0 0;color:#5f5566}
+.commission-options [role=status]{padding:12px;background:#f6f1fa;border-radius:6px}
+.commission-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:16px;margin:22px 0}
+.commission-fields label{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+.commission-fields :is(input,select){width:100%;min-width:0;min-height:44px;background:white;color:inherit;border:1px solid #d9cce2;border-radius:7px;padding:8px 10px;font:400 15px var(--sans)}
+.commission-actions,.commission-actions button{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.commission-actions button{justify-content:center}
+.commission-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:6px;margin-top:16px}
+.commission-receipt h3{font-size:16px;margin:24px 0 10px}
+.commission-receipt table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.commission-receipt :is(td,th){padding:10px 8px;border-bottom:1px solid #e5dcec}
+.commission-receipt th{background:#f6f1fa;color:#523665}
+.commission-receipt :is(td,th):nth-child(n+3){text-align:right;white-space:nowrap}
+.commission-receipt td:nth-child(2){width:36%}
+.commission-receipt td[data-label="Sinal"]{white-space:normal}
+.commission-receipt dl{margin:0 0 24px}
+.commission-receipt dl div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #e5dcec}
+.commission-receipt dd{margin:0}
+.commission-receipt dl div:last-child{font-weight:700;color:#603274}
+.commission-signature{max-width:320px;margin:56px auto 0;border-top:1px solid;text-align:center;padding-top:6px}
+@media screen and (max-width:960px){
+  .commission-receipt :is(table,tbody,tr){display:block}
+  .commission-receipt thead{display:none}
+  .commission-receipt tr{padding:12px 0;border-bottom:1px solid #d9cce2}
+  .commission-receipt td,.commission-receipt td:nth-child(2){display:flex;justify-content:space-between;width:100%;padding:3px 0;border:0}
+  .commission-receipt td:nth-child(2){display:block;margin-bottom:6px}
+  .commission-receipt td[data-label]::before{content:attr(data-label);color:#5f5566}
+  .commission-receipt td:last-child{font-weight:700;color:#603274}
+  .commission-actions button{width:100%}
+}
+@media print{
+  body:has(.commission-report) :is(.manager-sidebar,.manager-topbar,.manager-mobile-nav,.dashboard-intro,.commission-options,.sidebar-scrim){display:none!important}
+  body:has(.commission-report),body:has(.commission-report) :is(#root,.manager-shell,.manager-main,.manager-content,.workspace-body,.commission-report,.commission-receipt){
+    display:block!important;background:white!important;width:auto!important;height:auto!important;min-height:0!important;
+    margin:0!important;padding:0!important;overflow:visible!important;border:none!important;box-shadow:none!important;
+  }
+  .commission-receipt,.commission-receipt table{font-size:10pt;line-height:1.25}
+  .commission-receipt :is(td,th){padding:5px}
+  .commission-receipt h3{margin:12px 0 6px}
+  .commission-receipt tr,.commission-receipt footer{break-inside:avoid}
+  .commission-receipt h3{break-after:avoid}
+}

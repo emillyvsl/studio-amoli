@@ -1,0 +1,91 @@
+
+<a class="skip" href="#conteudo">Ir para o conteúdo</a>
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="brand" href="#inicio" aria-label="Studio Amoli, início"><span class="brand-image"><img src="/images/logo-transparente.png" alt="Studio Amoli"></span></a>
+    <nav id="main-nav" aria-label="Navegação principal">
+      <a href="#inicio" data-page="inicio">Início</a>
+      <a href="#servicos" data-page="servicos">Serviços</a>
+      <a href="#sobre" data-page="sobre">Sobre nós</a>
+    </nav>
+    <button class="hamburger" id="menu-button" type="button" aria-expanded="false" aria-controls="main-nav" aria-label="Abrir menu"><span></span><span></span></button>
+  </div>
+</header>
+<main id="conteudo" tabindex="-1">
+  <section id="inicio" class="page home-page">
+    <section class="hero">
+      <div class="hero-copy">
+        <span class="eyebrow"><span class="small-star" aria-hidden="true">✷</span> LASH DESIGNER · RIO BRANCO</span>
+        <h1>Seu olhar<br>merece <em>brilhar.</em></h1>
+        <p>Um momento só seu, para realçar a sua beleza e valorizar o que te torna única.</p>
+        <div class="hero-actions"><a href="#servicos" class="button large">Agende seu horário <span aria-hidden="true">✦</span></a></div>
+        <div class="hero-detail"><span class="status-marker"></span> Atendimento com hora marcada</div>
+      </div>
+      <div class="hero-visual">
+        <div class="checker hero-checker" aria-hidden="true"></div>
+        <div class="hero-arch"><img src="/images/proprietaria.webp" alt="Amoli"></div>
+        <div class="hero-waves" aria-hidden="true"><i></i><i></i><i></i></div>
+        <span class="hero-star" aria-hidden="true">✦</span><span class="hero-star-small" aria-hidden="true">✧</span>
+        <div class="portrait-label"><p>Amoli</p></div>
+        <a href="#sobre" class="portrait-link" aria-label="Conhecer a Amoli">✳</a>
+      </div>
+    </section>
+    <div class="marquee" aria-label="Cílios, sobrancelhas e autoestima"><div><span>Beleza no seu olhar</span><b>✷</b><span>Seu momento de autocuidado</span><b>✷</b><span>Cílios, sobrancelhas & facial</span><b>✷</b><span>Beleza no seu olhar</span><b>✷</b></div></div>
+    <section class="content-wrap portfolio-area home-portfolio" id="portfolio">
+      <div class="section-head"><div><h2>Beleza em <em>cada detalhe.</em></h2><p><span class="portfolio-intro-wide">Explore os estilos de cílios, sobrancelhas e cuidados faciais.</span><span class="portfolio-intro-mobile">Conheça nossos procedimentos.</span></p></div></div>
+      <div class="filter-bar" id="gallery-filters" aria-label="Filtrar serviços por categoria"></div>
+      <div class="portfolio-features" id="gallery-grid"></div>
+      <div class="portfolio-links"><a href="https://www.instagram.com/lash.amoli/" target="_blank" rel="noopener" class="text-link">Veja mais no Instagram @lash.amoli</a><a href="#servicos" class="button">Escolher meu serviço <span aria-hidden="true">✦</span></a></div>
+    </section>
+    <section class="home-about content-wrap">
+      <div class="home-about-image"><img src="/images/nosso-cantinho.png" loading="lazy" alt="Letreiro Studio Amoli — Cílios e Sobrancelhas, com laços e borboletas roxas"></div>
+      <div class="home-about-copy"><span class="eyebrow">NOSSO CANTINHO</span><h2>Mais que beleza.<br><em>Sobre você.</em></h2><p>O Studio Amoli é um espaço dedicado ao seu olhar e ao seu tempo. Venha conhecer nosso ambiente em Rio Branco e encontre o cuidado que combina com você.</p><a href="#sobre" class="button light">Conheça o studio</a></div>
+    </section>
+  </section>
+  <section class="page inner-page" id="servicos" hidden>
+    <div class="inner-banner">
+      <div class="inner-copy"><span class="eyebrow">SEU MOMENTO COMEÇA AQUI</span><h1>Seu horário, <em>seu cuidado.</em></h1><p>Encontre o procedimento que deseja e, em seguida, escolha quem vai realizar seu atendimento.</p></div>
+      <div class="banner-decoration" aria-hidden="true"><div class="checker"></div><span>✦</span></div>
+    </div>
+    <div class="content-wrap service-area">
+      <section class="booking-section service-catalog" id="catalog-section">
+        <div class="section-head service-head"><div><h2>Escolha seu <em>serviço.</em></h2><p>Consulte os procedimentos e as profissionais disponíveis para cada um.</p></div></div>
+        <div id="professional-filter-note" class="professional-filter-note" hidden><span id="professional-filter-label"></span><button id="clear-professional-filter" class="text-link" type="button">Mostrar todos</button></div>
+        <div class="service-tools">
+          <div class="service-search-field"><label for="service-search">Buscar serviço</label><div class="search-wrap"><span aria-hidden="true">⌕</span><input id="service-search" type="search" placeholder="Nome do procedimento" aria-label="Buscar serviço"></div></div>
+        <div class="service-categories"><span aria-hidden="true">Categoria</span><div class="filter-bar catalog-filters" id="service-filters" role="group" aria-label="Filtrar por categoria"></div></div>
+        <div id="catalog-style-filters" class="catalog-style-filters">
+          <label for="style-filter">Estilo de cílios <select id="style-filter"><option value="Todos">Todos</option><option value="Natural">Natural</option><option value="Marcante">Marcante</option></select></label>
+          <label for="fill-filter">Preenchimento <select id="fill-filter"><option value="Todos">Todos os níveis</option><option value="0">0/4</option><option value="1">1/4</option><option value="2">2/4</option><option value="3">3/4</option><option value="4">4/4</option></select></label>
+        </div>
+        </div>
+        <div class="catalog-meta"><div id="catalog-count" class="catalog-count" role="status" aria-live="polite"></div><button type="button" class="text-link" id="reset-services" hidden>Limpar filtros</button><span class="catalog-image-note">Fotos do catálogo; demais imagens sinalizadas como ilustrativas.</span></div>
+        <div class="catalog-groups" id="service-grid"></div>
+        <p class="catalog-note"><span aria-hidden="true">✦</span> Valores de referência do catálogo, sujeitos à confirmação da profissional. A reserva exige o pagamento do sinal. A tolerância para atrasos é de 10 minutos. Aceitamos dinheiro, PIX e cartão. Há taxa no cartão.</p>
+      </section>
+      <div class="help-strip"><div><h3>Não sabe qual serviço escolher?</h3><p>Converse com a gente para encontrar a melhor opção para o seu olhar.</p></div><a href="https://wa.me/5568984066053" target="_blank" rel="noopener" class="button light">Fale pelo WhatsApp</a></div>
+    </div>
+  </section>
+  <section class="page inner-page" id="sobre" hidden>
+    <div class="inner-banner">
+      <div class="inner-copy"><span class="eyebrow">CONHEÇA O STUDIO</span><h1>Sobre <em>nós.</em></h1><p>Realçando a sua beleza, um olhar de cada vez.</p></div>
+      <div class="banner-decoration" aria-hidden="true"><div class="checker"></div><span>✦</span></div>
+    </div>
+    <section class="content-wrap about-intro">
+      <div class="about-portrait"><img src="/images/proprietaria.webp" alt="Retrato de Andressa"><div class="checker" aria-hidden="true"></div></div>
+      <div><span class="eyebrow">QUEM ESTÁ POR TRÁS DO STUDIO</span><h2>Olá, somos o <em>Studio Amoli.</em></h2><p>Somos um studio de beleza em Rio Branco especializado em cílios, design de sobrancelhas e cuidados faciais. Aqui, o cuidado é pensado para valorizar a sua beleza e o seu estilo.</p><p>Nosso espaço recebe você com atendimento agendado, para que tenha um momento de cuidado e tranquilidade.</p><a href="#servicos" class="button">Escolher meu serviço</a></div>
+    </section>
+    <section class="content-wrap team-section"><div class="section-head"><div><span class="eyebrow">NOSSA EQUIPE</span><h2>Escolha sua <em>profissional.</em></h2></div></div>
+      <div class="team-grid">
+        <div class="team-card"><span class="team-avatar photo-avatar"><img src="/images/proprietaria.webp" alt="Andressa"></span><div><h3>Andressa</h3><p>Cílios e sobrancelhas</p><button class="text-link" data-professional-link="andressa" type="button">Ver serviços de Andressa</button></div></div>
+        <div class="team-card"><span class="team-avatar two">S</span><div><h3>Sarah Matana</h3><p>Cílios, sobrancelhas e facial</p><button class="text-link" data-professional-link="sarah" type="button">Ver serviços de Sarah</button></div></div>
+      </div>
+    </section>
+    <section class="content-wrap location-section"><div class="location-copy"><span class="eyebrow">VENHA NOS VISITAR</span><h2>Seu cantinho em <em>Rio Branco.</em></h2><div class="location-details"><div><h3>Endereço</h3><p>R. Belém, 971 – Nova Estação<br>Rio Branco – AC, 69917-400</p></div><div><h3>Horário de atendimento</h3><p>Terça a sexta: 8h às 17h30<br>Sábado: 8h às 18h<br>Domingo e segunda: fechado<br>Tolerância para atrasos: 10 minutos</p></div><div><h3>Pagamento</h3><p>Dinheiro, PIX e cartão. Há taxa para pagamentos no cartão.</p></div></div><a class="button" href="https://www.google.com/maps/search/?api=1&query=R.+Bel%C3%A9m+971+Nova+Esta%C3%A7%C3%A3o+Rio+Branco+AC" target="_blank" rel="noopener">Como chegar</a></div><img src="/images/fachada.jpg" loading="lazy" alt="Fachada do Studio Amoli com placa roxa na Rua Belém, 971"></section>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="footer-main"><div class="footer-brand"><span class="brand-image"><img src="/images/logo-transparente.png" alt="Studio Amoli"></span><p>Beleza no seu olhar.</p></div><div><h3>Explore</h3><a href="#inicio">Início</a><a href="#servicos">Serviços</a><a href="#sobre">Sobre nós</a></div><div><h3>Onde estamos</h3><p>R. Belém, 971 – Nova Estação<br>Rio Branco – AC</p><p>Ter–Sex: 8h–17h30<br>Sáb: 8h–18h</p></div><div><h3>Vamos conversar?</h3><a href="https://wa.me/5568984066053" target="_blank" rel="noopener">(68) 98406-6053</a><a href="https://www.instagram.com/lash.amoli/" target="_blank" rel="noopener">@lash.amoli</a><a href="#servicos" class="footer-cta">Agende seu horário ✦</a></div></div>
+  <div class="footer-bottom"><span>Studio Amoli · Cílios, sobrancelhas e facial</span><span>Rio Branco, Acre</span><a href="/consultar">Consultar agendamento</a></div>
+</footer>
+

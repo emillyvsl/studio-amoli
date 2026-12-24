@@ -1,0 +1,71 @@
+/* Paleta do Studio Amoli no agendamento público */
+.catalog-shell.services-shell {
+  --ink:#36283b;
+  --muted:#65596a;
+  --gold:#603274;
+  --gold-light:#80509a;
+  --line:#e5dbdf;
+  --lilac:#e9dbf2;
+  background:#fdfcf8;
+  color:var(--ink);
+  accent-color:var(--gold);
+}
+
+.services-shell .portfolio-topbar,
+.services-shell .booking-area :is(.schedule-panel,.details-panel,.success-panel,.booking-calendar,.professional-option,.slot,input,select,.service-card) {
+  background-color:white;
+  border-color:var(--line);
+  color:var(--ink);
+}
+.services-shell .booking-area :is(h1,h2,h3,h4,.professional-option strong,.schedule-choice strong,.service-card-title h3) {
+  color:var(--ink);
+}
+.services-shell .booking-area :is(.steps,.step,.step span,.schedule-stages li,.schedule-stages li>span,
+  .professional-option small,.booking-calendar header span,.booking-calendar-legend,.booking-calendar-status,
+  .calendar-reservation-note,.booking-weekday,.choose-day-placeholder,.booking-timezone,
+  .schedule-panel p:not(.notice),.details-panel p:not(.notice),label,.service-card-desc,.service-card-professionals) {
+  color:var(--muted);
+  border-color:var(--line);
+}
+.services-shell .steps button.step:not(:disabled),
+.services-shell .booking-area :is(.step.active,.schedule-stages li.current,.back-button,.calendar-refresh,
+  .outline-button,.today-button,.icon-button,.eyebrow,.service-card-price,.booking-terms a) {
+  color:var(--gold);
+  border-color:var(--gold);
+}
+.services-shell .booking-area :is(.professional-avatar,.schedule-choice,.schedule-stages li.complete>span,
+  .booking-group,.service-addons,.service-order-summary,.success-card,.confirmation-protocol) {
+  background:var(--lilac);
+  color:var(--gold);
+  border-color:var(--line);
+}
+.services-shell .booking-area :is(.professional-option,.slot):is(:hover,.selected) {
+  background:#f5eef9;
+  border-color:var(--gold-light);
+  color:var(--gold);
+}
+.services-shell .booking-area :is(.primary-button,.gold-button,.service-card-action,.step.active span,
+  .schedule-stages li.current>span,.outline-button:hover) {
+  background:var(--gold);
+  border-color:var(--gold);
+  color:white;
+}
+.services-shell .booking-area :is(.primary-button,.gold-button,.service-card-action):hover {
+  background:var(--gold-light);
+  border-color:var(--gold-light);
+}
+.services-shell .booking-area :focus-visible {outline-color:var(--gold-light)}
+.services-shell .details-panel .cancel-draft {
+  width:100%;min-height:44px;background:white;color:var(--gold);
+  border:1px solid var(--gold);border-radius:6px;font-weight:600;
+}
+.services-shell .details-panel .cancel-draft:hover {background:var(--lilac)}
+body:has(.services-shell) .glam-alert-confirm {background-color:#6c4d83!important}
+.booking-mode {
+  display:grid;gap:12px;padding:18px;border:1px solid var(--line);border-radius:12px;
+  margin:0 0 24px;min-width:0;
+}
+.booking-mode legend {font-weight:700;color:var(--gold);padding-inline:6px}
+.booking-mode label {display:flex;align-items:center;gap:10px;cursor:pointer}
+.booking-mode label input[type=radio] {width:18px;height:18px;margin:0}
+.booking-mode small {color:var(--muted);line-height:1.5}

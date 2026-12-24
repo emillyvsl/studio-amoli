@@ -1,0 +1,273 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url = env("DATABASE_URL")
+}
+model BaileysAuth {
+  id String @id
+  encrypted String @db.Text
+  @@map("baileys_auth")
+}
+model Category {
+  id Int @id @default(autoincrement())
+  name String @unique
+  services Service[]
+  @@map("categories")
+}
+model Service {
+  details Json?
+  id Int @id @default(autoincrement())
+  name String
+  category String
+  categoryRecord Category @relation(fields: [category], references: [name], onUpdate: Cascade, onDelete: Restrict)
+  description String
+  duration Int
+  price Decimal? @db.Decimal(10, 2)
+  active Boolean @default(true)
+  managerOnly Boolean @default(false) @map("manager_only")
+  image String @default("")
+  hours Json?
+  @@map("services")
+}
+model Professional {
+  id Int @id @default(autoincrement())
+  name String
+  email String @unique
+  active Boolean @default(true)
+  bookings Booking[]
+  serviceIds Int[] @default([]) @map("service_ids")
+  allServices Boolean @default(true) @map("all_services")
+  hours Json?
+  userId Int? @unique @map("user_id")
+  user User? @relation(fields: [userId], references: [id])
+  googleConnections GoogleCalendarConnection[]
+  @@map("professionals")
+}
+model Booking {
+  id Int @id @default(autoincrement())
+  groupId String? @map("group_id")
+  @@index([groupId])
+  protocol String? @unique
+  clientName String @map("client_name")
+  whatsapp String
+  clientEmail String? @map("client_email")
+  birthDate DateTime? @db.Date @map("birth_date")
+  birthdayConsent Boolean @default(false) @map("birthday_consent")
+  termsAcceptedAt DateTime? @db.Timestamptz(6) @map("terms_accepted_at")
+  termsVersion String? @map("terms_version")
+  professionalId Int? @map("professional_id")
+  professional Professional? @relation(fields: [professionalId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  serviceIds Int[] @map("service_ids")
+  serviceDurations Json @default("{}") @map("service_durations")
+  bookingDate DateTime @db.Date @map("booking_date")
+  startMinute Int @map("start_minute")
+  endMinute Int @map("end_minute")
+  totalMinutes Int @map("total_minutes")
+  totalPrice Decimal @db.Decimal(10, 2) @map("total_price")
+  surcharge Decimal @default(0) @db.Decimal(10, 2)
+  deposit Decimal @db.Decimal(10, 2)
+  status String @default("Aguardando pagamento")
+  internalNotes String? @map("internal_notes")
+  cancellationReason String? @map("cancellation_reason")
+  isTest Boolean @default(false) @map("is_test")
+  expiresAt DateTime? @db.Timestamptz(6) @map("expires_at")
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  segments Json @default("[]")
+  autoComplete Boolean @default(true) @map("auto_complete")
+  followUpConsent Boolean @default(false) @map("follow_up_consent")
+  whatsappConsent Boolean @default(false) @map("whatsapp_consent")
+  paid Boolean @default(false)
+  customerId Int? @map("customer_id")
+  customer User? @relation(fields: [customerId], references: [id])
+  serviceNames String[] @default([]) @map("service_names")
+  payments Payment[]
+  notifications Notification[]
+  googleSync GoogleCalendarSync?
+  confirmationEmail BookingEmail?
+  @@index([professionalId, bookingDate], map: "bookings_calendar")
+  @@map("bookings")
+}
+model User {
+  id Int @id @default(autoincrement())
+  email String @unique
+  passwordHash String @map("password_hash")
+  name String
+  role String @default("MANAGER")
+  active Boolean @default(true)
+  sessions Session[]
+  professional Professional?
+  bookings Booking[]
+  @@map("users")
+}
+model Salon {
+  id Int @id @default(1)
+  name String @default("Studio Amoli")
+  address String @default("")
+  whatsapp String @default("")
+  hours Json
+  reminderHours Int @default(24) @map("reminder_hours")
+  @@map("salon")
+}
+model Block {
+  id Int @id @default(autoincrement())
+  date DateTime @db.Date
+  endDate DateTime @db.Date @map("end_date")
+  start Int
+  end Int
+  professionalId Int? @map("professional_id")
+  reason String
+  @@index([date, endDate])
+  @@map("blocks")
+}
+model Payment {
+  id String @id @default(uuid())
+  bookingId Int @map("booking_id")
+  booking Booking @relation(fields: [bookingId], references: [id])
+  amount Int
+  checkoutUrl String? @map("checkout_url")
+  checkoutRequest Json? @map("checkout_request")
+  transactionId String? @unique @map("transaction_id")
+  status String @default("Pendente")
+  reason String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@map("payments")
+}
+model Notification {
+  id Int @id @default(autoincrement())
+  bookingId Int @map("booking_id")
+  booking Booking @relation(fields: [bookingId], references: [id])
+  kind String
+  phone String
+  body String
+  scheduledAt DateTime @map("scheduled_at") @db.Timestamptz(6)
+  status String @default("Na fila")
+  sid String?
+  error String?
+  claimedAt DateTime? @map("claimed_at") @db.Timestamptz(6)
+  @@unique([bookingId, kind])
+  @@map("notifications")
+}
+model Session {
+  tokenHash String @id @map("token_hash")
+  userId Int @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @db.Timestamptz(6) @map("expires_at")
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+
+model PaymentEvent {
+  id String @id @default(uuid())
+  key String @unique
+  orderId String @map("order_id")
+  transactionId String? @map("transaction_id")
+  slug String?
+  event String
+  status String @default("Pendente")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now()) @map("next_attempt_at") @db.Timestamptz(6)
+  error String?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@index([status, nextAttemptAt])
+  @@map("payment_events")
+}
+
+model GoogleCalendarConnection {
+  id String @id @default(uuid())
+  professionalId Int
+  professional Professional @relation(fields: [professionalId], references: [id], onDelete: Restrict)
+  googleAccountEmail String
+  calendarId String @default("primary")
+  refreshTokenEncrypted String? @db.Text
+  status String @default("CONNECTED")
+  connectedAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  syncs GoogleCalendarSync[]
+  @@index([professionalId, status])
+  @@map("google_calendar_connections")
+}
+
+model GoogleCalendarSync {
+  id String @id @default(uuid())
+  bookingId Int @unique
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  connectionId String?
+  connection GoogleCalendarConnection? @relation(fields: [connectionId], references: [id], onDelete: Restrict)
+  calendarId String?
+  googleEventId String?
+  generation Int @default(0)
+  fingerprint String?
+  status String @default("PENDING")
+  revision Int @default(1)
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now()) @db.Timestamptz(6)
+  lease String?
+  claimedAt DateTime? @db.Timestamptz(6)
+  lastError String? @db.Text
+  syncedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+  @@index([status, nextAttemptAt])
+  @@map("google_calendar_syncs")
+}
+
+model GoogleCalendarOAuthState {
+  hash String @id
+  userId Int
+  professionalId Int
+  sessionHash String
+  expiresAt DateTime @db.Timestamptz(6)
+  @@index([expiresAt])
+  @@map("google_calendar_oauth_states")
+}
+
+model BookingEmail {
+  id String @id @default(uuid())
+  bookingId Int @unique
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  payload Json
+  status String @default("PENDING")
+  attempts Int @default(0)
+  nextAttemptAt DateTime @default(now()) @db.Timestamptz(6)
+  firstAttemptAt DateTime? @db.Timestamptz(6)
+  lease String?
+  claimedAt DateTime? @db.Timestamptz(6)
+  providerId String?
+  lastError String?
+  sentAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  @@index([status, nextAttemptAt])
+  @@map("booking_emails")
+}
+
+model BirthdayGreeting {
+  id Int @id @default(autoincrement())
+  year Int
+  aliases String[]
+  status String @default("Enviando")
+  phone String
+  sid String?
+  error String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6) @map("created_at")
+  @@index([year])
+  @@map("birthday_greetings")
+}
+
+model BaileysConnectionEvent {
+  id BigInt @id @default(autoincrement())
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  status String
+  reason String
+  code Int?
+  attempt Int
+  retryAt DateTime? @map("retry_at") @db.Timestamptz(6)
+  badMac Int @default(0) @map("bad_mac")
+  decryptFailures Int @default(0) @map("decrypt_failures")
+  recoveryRequired Boolean @default(false) @map("recovery_required")
+  lastManualAt DateTime? @map("last_manual_at") @db.Timestamptz(6)
+  @@index([createdAt])
+  @@map("baileys_connection_events")
+}
