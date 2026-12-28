@@ -1,7 +1,7 @@
 import {servicesFor} from './professional-services.mjs';
 import ManualAppointmentDialog from './manual-appointment-dialog';
 import {freeSlots} from './booking-slots.mjs';
-import BookingGroup,{appointment} from './booking-group';
+import BookingGroup,{appointment,pricedAppointments} from './booking-group';
 import {formatWhatsApp} from './phone';
 import BookingCalendar from './booking-calendar';
 import BookingServiceDuration from './booking-service-duration';
@@ -37,6 +37,7 @@ export default function ManualBooking({workspace,save,onCancel}){
   const available=freeSlots(slots,items,form.date);
   const chosenSlot=available.find(value=>value.start===form.startMinute);
   const current=appointment(form,chosenSlot,selected,workspace.professionals);
+  const priced=current?pricedAppointments([...items,current]):[];
   function removeCurrent(){
     const previous=items.at(-1);
     setItems(items.slice(0,-1));
@@ -95,7 +96,7 @@ export default function ManualBooking({workspace,save,onCancel}){
   async function submit(event){
     event.preventDefault();
     if(!chosenSlot){setError('Escolha um horário disponível antes de confirmar.');return;}
-    if(await save('/bookings/manual',{...form,items:[...items,current],expectedTotalPrice:chosenSlot?.totalPrice,professionalId:Number(form.professionalId)})){
+    if(await save('/bookings/manual',{...form,items:priced,expectedTotalPrice:priced.at(-1)?.expectedTotalPrice,professionalId:Number(form.professionalId)})){
       setItems([]);
       setForm(current=>({...current,maintenance:false,clientName:'',internalNotes:'',birthDate:'',birthdayConsent:false,whatsapp:'',clientEmail:'',serviceDurations:{},startMinute:null,whatsappConsent:false,followUpConsent:false,depositReceived:false}));setRefresh(value=>value+1);
     }
@@ -140,7 +141,7 @@ export default function ManualBooking({workspace,save,onCancel}){
           });
         }}/>)}
       </div>}
-    {chosenSlot&&<p className="service-surcharge">Neste horário: {money(chosenSlot.totalPrice)}{chosenSlot.surcharge>0?` (inclui ${money(chosenSlot.surcharge)} de taxa)`:""}.</p>}{chosenSlot?.serviceSegments?.length>1&&<div className="service-order-summary"><strong>Ordem dos serviços</strong>{chosenSlot.serviceSegments.map((part,index)=><p key={index}>{part.name}: {time(part.start)}–{time(part.end)}{part.surcharge>0?` · + ${money(part.surcharge)} de horário extra`:""}</p>)}</div>}<BookingGroup onRemoveCurrent={removeCurrent} items={items} setItems={setItems} current={current} onAdd={addAppointment} busy={busy}/><div className="manual-options"><label className="check-label"><input type="checkbox" checked={form.whatsappConsent} onChange={e=>setForm({...form,whatsappConsent:e.target.checked})}/>Cliente autorizou mensagens no WhatsApp</label>
+    {chosenSlot&&<p className="service-surcharge">Neste horário: {money(priced.at(-1).expectedTotalPrice)}{chosenSlot.surcharge>0?` (inclui ${money(chosenSlot.surcharge)} de taxa)`:""}.</p>}{chosenSlot?.serviceSegments?.length>1&&<div className="service-order-summary"><strong>Ordem dos serviços</strong>{chosenSlot.serviceSegments.map((part,index)=><p key={index}>{part.name}: {time(part.start)}–{time(part.end)}{part.surcharge>0?` · + ${money(part.surcharge)} de horário extra`:""}</p>)}</div>}<BookingGroup onRemoveCurrent={removeCurrent} items={items} setItems={setItems} current={current} onAdd={addAppointment} busy={busy}/><div className="manual-options"><label className="check-label"><input type="checkbox" checked={form.whatsappConsent} onChange={e=>setForm({...form,whatsappConsent:e.target.checked})}/>Cliente autorizou mensagens no WhatsApp</label>
     <label className="check-label"><input type="checkbox" checked={form.followUpConsent} onChange={e=>setForm({...form,followUpConsent:e.target.checked})}/>Cliente autorizou pedidos de avaliação e lembretes de retoque pelo WhatsApp</label>
     <label className="check-label"><input type="checkbox" checked={form.depositReceived} onChange={e=>setForm({...form,depositReceived:e.target.checked})}/>Sinal recebido por outro meio</label>
     </div><div className="manual-submit"><small>O atendimento será confirmado diretamente na agenda.</small><button className="primary-button" disabled={!chosenSlot||busy||!!error||!form.serviceIds.length||!form.professionalId}>Confirmar atendimento</button><button type="button" className="outline-button" onClick={onCancel}>Cancelar</button></div>

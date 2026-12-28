@@ -3,6 +3,7 @@ import {serviceColors} from '../service-colors'
 import markup from './pages.html?raw'
 import {catalog as defaults,professionals,serviceDetails} from '../../../server/src/amoli-catalog.js'
 import {api} from '../api'
+import {removalPolicy,removalWithApplication} from '../../../server/src/removal-pricing.js'
 let catalog=defaults.map(item=>({...item,...serviceDetails(item)}))
 
 document.getElementById('root').innerHTML=markup
@@ -50,7 +51,7 @@ function catalogPrice(item){
   const prices=document.createElement("div");prices.className="catalog-prices";
   prices.append(textNode("span","Valor","price-label"),textNode("strong",priceText(item),"catalog-price"+(item.price==null?" on-request":"")));
 
-  if(item.removal)prices.append(textNode("small","Avulsa · "+formatPrice(25)+" para nova aplicação no mesmo dia","price-condition"));
+  if(item.removal)prices.append(textNode("small","Com nova aplicação no mesmo dia: "+formatPrice(removalWithApplication)+". Adicione os dois serviços à mesma reserva.","price-condition"));
   return prices;
 }
 
@@ -216,7 +217,13 @@ function renderServices(){
         content.append(maintenance);
       }
       if(item.name==="Efeito Gringo")content.append(textNode("small","Manutenção a confirmar.","catalog-description"));
-      if(item.removal)content.append(textNode("small","Remoção gratuita em até 3 dias nas condições previstas no catálogo.","catalog-description"));
+      if(item.removal){
+        content.append(textNode("p",removalPolicy,"catalog-description"));
+        const contact=textNode("a","Consultar remoção gratuita","text-link");
+        contact.href="https://wa.me/5568984066053?text="+encodeURIComponent("Olá! Gostaria de consultar a remoção gratuita em até 3 dias após a aplicação.");
+        contact.target="_blank";contact.rel="noopener noreferrer";
+        content.append(contact);
+      }
       content.append(duration,providers,button);
       card.append(servicePhoto(item),content);cards.append(card);
     });
@@ -309,7 +316,7 @@ api('/catalog').then(({services:bookable,quotes:consultations=[],professionals:t
     }));
     return {...item,...service,...service.details,providers};
   }).filter(s=>s.providers.length);
-  const quotes=catalog.filter(s=>s.category!=='Facial'&&(s.price==null||s.removal)&&!services.some(row=>row.name===s.name));
+  const quotes=catalog.filter(s=>s.category!=='Facial'&&s.price==null&&!services.some(row=>row.name===s.name));
   const order=new Map(defaults.map((s,i)=>[s.name,i]));
   catalog=[...live,...quotes].sort((a,b)=>(order.get(a.name)??Infinity)-(order.get(b.name)??Infinity));
   for(const s of catalog)if(!categories.includes(s.category))categories.push(s.category);

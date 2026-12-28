@@ -11,6 +11,7 @@ const professionals=[
   {id:"sarah",name:"Sarah Matana",photo:null,categories:["Cílios","Sobrancelhas","Facial"],
     services:[...mapped(["Fio a fio clássico","Efeito Molhado","Volume Brasileiro","Volume Egípcio","Volume Aura","Volume Sirena","Fox Eyes"],"Cílios",120),...browServices,{name:"Depilação do buço",category:"Sobrancelhas",duration:10},{name:"Limpeza de pele",category:"Facial",duration:90}]}
 ];
+for(const person of professionals)person.services.push({name:"Remoção da extensão",category:"Cílios",duration:30});
 // One entry per procedure, with its actual eligible professionals and durations.
 const catalogMap=new Map();
 professionals.forEach(pro=>pro.services.forEach(service=>{
@@ -40,9 +41,8 @@ const catalogDetails={
   "Brow Lamination":{photo:"brow-lamination",price:120,description:"Alinhamento e reorganização dos fios naturais, proporcionando um efeito lifting."},
   "Depilação do buço":{description:"Remoção dos pelos da região acima dos lábios."},
   "Limpeza de pele":{description:"Procedimento de cuidado facial voltado à limpeza da pele. Consulte Sarah Matana para conhecer as etapas."},
-  "Remoção da extensão":{photo:"remocao",price:50,description:"Retirada das extensões de cílios realizada no studio.",removal:true}
+  "Remoção da extensão":{photo:"remocao",price:50,description:"A remoção é feita exclusivamente no Studio Amoli, com produto próprio para retirar as extensões de cílios.",removal:true}
 };
-catalogMap.set("Remoção da extensão",{name:"Remoção da extensão",category:"Cílios",providers:[]});
 const catalog=[...catalogMap.values()].map(item=>({...item,...(catalogDetails[item.name]||{})}));
 const catalogOrder=Object.keys(catalogDetails);
 catalog.sort((a,b)=>{

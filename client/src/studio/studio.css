@@ -595,7 +595,8 @@ nav a.active:after{background:var(--gold)}
   .catalog-card .price-condition{grid-column:1/-1;text-align:left}
   .catalog-card .price-label,.catalog-card .catalog-duration{display:none}
   .catalog-card .catalog-price{font-size:19px;letter-spacing:-.02em}
-  .catalog-card p.catalog-description{grid-row:3;font-size:14px;line-height:1.4;color:var(--ink)}
+  .catalog-card p.catalog-description{font-size:14px;line-height:1.4;color:var(--ink)}
+  .catalog-card p.catalog-description:first-of-type{grid-row:3}
   .catalog-card .catalog-specs{
     display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 10px;padding:8px 10px;
   }

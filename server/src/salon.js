@@ -5,6 +5,7 @@ import {queueGoogleCalendar} from './google-calendar.js';
 import {queueConfirmation} from './notifications.js';
 import {validateComplements} from './service-complements.js';
 import {servicePlan} from './service-hours.js';
+import {removalDiscounts,removalInfo} from './removal-pricing.js';
 import { prisma } from './db.js';
 import { salonHours, validDate, minutesToTime } from './scheduling.js';
 export const fail = (message, status = 400) => { const error = new Error(message); error.status = status; throw error; };
@@ -74,6 +75,9 @@ export function groupTotals(rows) {
 }
 export async function createBooking(body, user, manual = false, transaction = locked) {
   if(!manual&&(body.termsAccepted!==true||body.termsVersion!=='2026-11-08'))fail('Leia e aceite a versão atual dos Termos de Uso para reservar.');
+  if(!manual&&body.whatsappConsent!==true){
+    fail('Para reservar online, confirme o recebimento da confirmação e dos lembretes do agendamento pelo WhatsApp.');
+  }
   const items=body.items===undefined?[body]:body.items;
   if(!Array.isArray(items)||!items.length||items.length>30||items.some(i=>!i||typeof i!=='object'))fail('Informe de 1 a 30 atendimentos.');
   if(items.some(item=>item.professionalId!==items[0].professionalId)){
@@ -93,11 +97,19 @@ export async function createBooking(body, user, manual = false, transaction = lo
     const expiresAt=manual?null:new Date(Date.now()+600000);
     const rows=[];
     let cents=0;
+    const contexts=[];
     for(const item of items){
+      contexts.push(await bookingContext(tx,item.date,item.professionalId,item.serviceIds,null,manual,item.serviceDurations,item.maintenance===true));
+    }
+    const discounts=removalDiscounts(contexts.map((ctx,i)=>({
+      date:items[i].date,...removalInfo(ctx.services,items[i].maintenance===true)
+    })));
+    for(const [index,item] of items.entries()){
       const {date,professionalId,serviceIds,startMinute}=item;
-      const ctx = await bookingContext(tx,date,professionalId,serviceIds,null,manual,item.serviceDurations,item.maintenance===true);
+      const ctx=contexts[index];
       const plan = availablePlan(ctx,date,startMinute,null,new Date(),manual);
       if (!plan) fail('Este horário não está disponível. Atualize a consulta.',409);
+      plan.totalPrice=(Math.round(plan.totalPrice*100)-discounts[index])/100;
       if(item.expectedTotalPrice!==undefined&&(!Number.isFinite(item.expectedTotalPrice)||Math.round(item.expectedTotalPrice*100)!==Math.round(plan.totalPrice*100)))fail('O valor deste horário mudou. Atualize os horários antes de confirmar.',409);
       if(rows.some(b=>dateString(b.bookingDate)===date&&startMinute<b.endMinute&&plan.end>b.startMinute))fail('Este horário coincide com outro atendimento da reserva. Escolha outro horário.',409);
       // Allocate rounding differences so the individual deposits sum to the checkout amount.
