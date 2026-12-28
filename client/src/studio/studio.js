@@ -118,8 +118,11 @@ function resetCatalog(){
   category="Todos";search="";professionalFilter=null;styleFilter="Todos";fillFilter="Todos";$("#service-search").value="";$("#style-filter").value="Todos";$("#fill-filter").value="Todos";
 }
 function navigate(){
-  const name=location.hash.slice(1);
-  if(name==="conteudo"){return;}
+  const legacy=location.hash.slice(1);
+  if(pages.includes(legacy)){
+    history.replaceState(null,"",(legacy==="inicio"?"/":"/"+legacy)+location.search);
+  }
+  const name=legacy==="portfolio"?legacy:location.pathname.slice(1);
   page=name==="portfolio"?"inicio":pages.includes(name)?name:"inicio";
   $$(".page").forEach(el=>{el.hidden=el.id!==page;});
   $$("nav [data-page]").forEach(el=>{
@@ -136,8 +139,17 @@ function navigate(){
   if(name==="portfolio")requestAnimationFrame(()=>$("#portfolio").scrollIntoView({behavior:"smooth",block:"start"}));
   else window.scrollTo({top:0,behavior:"instant"});
 }
-window.addEventListener("hashchange",navigate);
-$$('a[href="#servicos"]').forEach(link=>link.addEventListener("click",()=>{resetCatalog();if(page==="servicos")renderServices();}));
+function goToPage(path){
+  if(location.pathname+location.search+location.hash!==path)history.pushState(null,"",path);
+  navigate();
+}
+window.addEventListener("popstate",()=>{if(location.hash!=="#conteudo")navigate();});
+$$('a[href="/"],a[href="/servicos"],a[href="/sobre"]').forEach(link=>link.addEventListener("click",event=>{
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||link.target)return;
+  event.preventDefault();
+  if(link.pathname==="/servicos")resetCatalog();
+  goToPage(link.pathname);
+}));
 $("#menu-button").addEventListener("click",()=>{
   const open=$("#main-nav").classList.toggle("open");
   $("#menu-button").setAttribute("aria-expanded",String(open));
@@ -145,7 +157,7 @@ $("#menu-button").addEventListener("click",()=>{
 });
 $$("[data-professional-link]").forEach(button=>button.addEventListener("click",()=>{
   resetCatalog();professionalFilter=button.dataset.professionalLink;
-  if(page==="servicos")renderServices();else location.hash="servicos";
+  if(page==="servicos")renderServices();else goToPage("/servicos");
 }));
 $("#clear-professional-filter").addEventListener("click",()=>{resetCatalog();renderServices();});
 function renderPills(container,options,selected,handler){
@@ -238,7 +250,7 @@ function serviceImage(item){
 }
 function beginPortfolioBooking(item){
   const service=catalog.find(service=>service.name===item.service);
-  if(service)openBooking(service);else location.hash="servicos";
+ if(service)openBooking(service);else goToPage("/servicos");
 }
 const portfolioDescriptions={
   "Cílios":"O comprimento, a curvatura e a distribuição dos fios mudam o efeito da extensão. Você pode escolher um acabamento discreto, alongar o canto externo ou dar mais volume ao olhar.",

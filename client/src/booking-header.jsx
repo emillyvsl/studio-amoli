@@ -18,8 +18,8 @@ export default function BookingHeader(){
         onClick={()=>setOpen(!open)}><span/><span/></button>
       <nav id="main-nav" className={open?'open':''} aria-label="Navegação principal">
         <a href="/">Início</a>
-        <a href="/#servicos" className="active" aria-current="location">Serviços</a>
-        <a href="/#sobre">Sobre nós</a>
+        <a href="/servicos" className="active" aria-current="location">Serviços</a>
+        <a href="/sobre">Sobre nós</a>
       </nav>
     </div>
   </header>;
