@@ -7,6 +7,14 @@ export const salonCatalog=catalog.filter(item=>(item.price!=null||item.category=
   image:item.photo?'/images/catalog/'+item.photo+'.webp':'',active:true
 }));
 
+export async function seedCatalog(tx){
+    for (const name of new Set(salonCatalog.map(s=>s.category))) await tx.category.upsert({where:{name},update:{},create:{name}});
+    for (const service of salonCatalog) {
+      if (!await tx.service.findFirst({ where: { name: {equals:service.name,mode:"insensitive"},category:service.category } })) await tx.service.create({ data: service });
+    }
+    await seedTeam(tx);
+}
+
 export async function seedTeam(tx){
   const services=await tx.service.findMany({where:{active:true}});
   for(const person of professionals){

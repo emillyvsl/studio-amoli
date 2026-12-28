@@ -5,6 +5,7 @@ import {catalog as defaults,professionals,serviceDetails} from '../../../server/
 import {api} from '../api'
 import {removalPolicy,removalWithApplication} from '../../../server/src/removal-pricing.js'
 let catalog=defaults.map(item=>({...item,...serviceDetails(item)}))
+let catalogStatus="loading";
 
 document.getElementById('root').innerHTML=markup
 const formatPrice=value=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value);
@@ -175,6 +176,11 @@ $("#reset-services").addEventListener("click",()=>{
   $("#service-search").focus({preventScroll:true});
 });
 function renderServices(){
+  if(catalogStatus!=="ready"){
+    $("#service-grid").replaceChildren();
+    $("#catalog-count").textContent=catalogStatus==="loading"?"Carregando serviços…":"Agendamento online indisponível. Consulte o Studio pelo WhatsApp.";
+    return;
+  }
   $("#reset-services").hidden=!(search||professionalFilter||category!=="Todos"||styleFilter!=="Todos"||fillFilter!=="Todos");
   renderPills($("#service-filters"),["Todos",...categories],category,value=>{category=value;styleFilter="Todos";fillFilter="Todos";$("#style-filter").value="Todos";$("#fill-filter").value="Todos";renderServices();});
   $("#catalog-style-filters").hidden=category!=="Todos"&&category!=="Cílios";
@@ -213,7 +219,7 @@ function renderServices(){
         button.setAttribute("aria-label",(item.price==null?"Consultar pelo WhatsApp · ":"Selecionar ")+item.name);
       }else{
         button=textNode("a","Consultar pelo WhatsApp","button light");
-        button.href="https://wa.me/5568984066053?text="+encodeURIComponent("Olá, Studio Amoli! Gostaria de consultar a remoção de extensão de cílios, profissional e horário.");
+        button.href="https://wa.me/5568984066053?text="+encodeURIComponent("Olá, Studio Amoli! Gostaria de consultar profissionais e horários para "+item.name+".");
         button.target="_blank";button.rel="noopener noreferrer";
       }
       const content=document.createElement("div");content.className="catalog-card-content";
@@ -311,7 +317,7 @@ function action(text,handler,isLight=false,disabled=false){
 }
 
 function openBooking(item){
-  if(item.price==null){
+  if(catalogStatus!=="ready"||!item.providers.length||item.price==null){
     location.href="https://wa.me/5568984066053?text="+encodeURIComponent("Olá! Gostaria de consultar o valor e os horários para "+item.name+".")
     return
   }
@@ -327,11 +333,17 @@ api('/catalog').then(({services:bookable,quotes:consultations=[],professionals:t
       duration:service.details?.durations?.[p.id]??service.duration
     }));
     return {...item,...service,...service.details,providers};
-  }).filter(s=>s.providers.length);
+  });
+  if(!live.length){
+    catalogStatus="unavailable";
+    if(page==="servicos")renderServices();
+    return;
+  }
   const quotes=catalog.filter(s=>s.category!=='Facial'&&s.price==null&&!services.some(row=>row.name===s.name));
   const order=new Map(defaults.map((s,i)=>[s.name,i]));
   catalog=[...live,...quotes].sort((a,b)=>(order.get(a.name)??Infinity)-(order.get(b.name)??Infinity));
+  catalogStatus="ready";
   for(const s of catalog)if(!categories.includes(s.category))categories.push(s.category);
   if(page==='servicos')renderServices();
   if(page==='inicio')renderGallery();
-}).catch(()=>{if(page==='servicos')$("#catalog-count").textContent="Catálogo offline. Confirme os valores com o Studio.";});
+}).catch(()=>{catalogStatus="unavailable";if(page==='servicos')renderServices();});
