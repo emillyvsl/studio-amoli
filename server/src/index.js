@@ -7,12 +7,14 @@ import {reconcilePaymentEvents} from './payment-events.js';
 import 'dotenv/config';
 import { app } from './app.js';
 import { prisma } from './db.js';
+import { initializeAdmin } from './initial-admin.js';
 import { drainNotifications,processNotifications,notificationsConfigured } from './notifications.js';
 import { reconcileInterruptedCheckouts } from './payments.js';
 import {baileys} from './baileys-whatsapp.js';
 const port = process.env.PORT || 4000;
 let completing=false,draining=false;
 prisma.$connect().then(async () => {
+  console.log(await initializeAdmin(prisma));
   await reconcileInterruptedCheckouts();
   await finishAppointments();
   baileys.resume().catch(()=>console.error('Não foi possível restaurar a conexão Baileys. Confira o painel WhatsApp.'));
