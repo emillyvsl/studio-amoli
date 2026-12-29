@@ -41,10 +41,10 @@ app.get('/api/admin/clients/search',requireAdmin,async(req,res)=>{
   const normalize=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   const query=normalize(cleanText(req.query.q,120));
   if(query.length<2)return res.json({clients:[]});
-  const bookings=await prisma.booking.findMany({where:{isTest:false},select:{id:true,clientName:true,whatsapp:true,clientEmail:true,birthDate:true,birthdayConsent:true,whatsappConsent:true},orderBy:{id:'desc'}});
+  const bookings=await prisma.booking.findMany({where:{isTest:false},select:{id:true,clientName:true,whatsapp:true,clientEmail:true,birthDate:true,birthdayConsent:true,whatsappConsent:true,followUpConsent:true},orderBy:{id:'desc'}});
   const clients=birthdayContacts(bookings).filter(group=>group.bookings.some(b=>normalize(clientLabel(b.clientName)).includes(query))).map(group=>{
     const latest=group.latest;
-    return {id:latest.id,name:clientLabel(latest.clientName),whatsapp:latest.whatsapp,email:latest.clientEmail||'',birthDate:group.birth?dateString(group.birth):'',birthdayConsent:latest.birthdayConsent,whatsappConsent:latest.whatsappConsent};
+    return {id:latest.id,name:clientLabel(latest.clientName),whatsapp:latest.whatsapp,email:latest.clientEmail||'',birthDate:group.birth?dateString(group.birth):'',birthdayConsent:latest.birthdayConsent,whatsappConsent:latest.whatsappConsent,followUpConsent:latest.followUpConsent};
   }).sort((a,b)=>Number(normalize(b.name).startsWith(query))-Number(normalize(a.name).startsWith(query))||a.name.localeCompare(b.name,'pt-BR')).slice(0,10);
   res.json({clients});
 });

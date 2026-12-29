@@ -13,7 +13,7 @@ import {api,money,dateLabel,time} from './api';
 const normalized=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export default function ManualBooking({workspace,save,onCancel,canReceive}){
   const [items,setItems]=useState([]);
-  const [form,setForm]=useState({clientName:'',internalNotes:'',birthDate:'',birthdayConsent:false,whatsapp:'',clientEmail:'',serviceIds:[],serviceDurations:{},professionalId:'',date:'',startMinute:null,whatsappConsent:false,followUpConsent:false,depositReceived:false});
+  const [form,setForm]=useState({clientName:'',internalNotes:'',birthDate:'',birthdayConsent:false,whatsapp:'',clientEmail:'',serviceIds:[],serviceDurations:{},professionalId:'',date:'',startMinute:null,whatsappConsent:true,followUpConsent:true,depositReceived:false});
   const [slots,setSlots]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[refresh,setRefresh]=useState(0);
   const [clientOptions,setClientOptions]=useState([]),[clientSearchOpen,setClientSearchOpen]=useState(false),[clientSearchBusy,setClientSearchBusy]=useState(false),[clientSearchError,setClientSearchError]=useState('');
   useEffect(()=>{
@@ -24,7 +24,7 @@ export default function ManualBooking({workspace,save,onCancel,canReceive}){
     return()=>{clearTimeout(timer);controller.abort();};
   },[form.clientName,clientSearchOpen]);
   function selectClient(client){
-    setForm(current=>({...current,clientName:client.name,followUpConsent:false,whatsapp:formatWhatsApp(client.whatsapp),clientEmail:client.email,birthDate:client.birthDate,birthdayConsent:client.birthdayConsent===true,whatsappConsent:client.whatsappConsent===true}));
+    setForm(current=>({...current,clientName:client.name,followUpConsent:client.followUpConsent!==false,whatsapp:formatWhatsApp(client.whatsapp),clientEmail:client.email,birthDate:client.birthDate,birthdayConsent:client.birthdayConsent===true,whatsappConsent:client.whatsappConsent!==false}));
     setClientSearchOpen(false);setClientOptions([]);
   }
   const services=workspace.services.filter(s=>s.active&&s.price!==null),selected=form.serviceIds.map(id=>services.find(s=>s.id===id)).filter(Boolean).map((s,i)=>({
@@ -100,7 +100,7 @@ export default function ManualBooking({workspace,save,onCancel,canReceive}){
     const depositAmountCents=form.depositReceived&&priced.length===1&&form.receivedAmount?Math.round(Number(form.receivedAmount)*100):undefined;
     if(await save('/bookings/manual',{...form,depositAmountCents,items:priced,expectedTotalPrice:priced.at(-1)?.expectedTotalPrice,professionalId:Number(form.professionalId)})){
       setItems([]);
-      setForm(current=>({...current,maintenance:false,clientName:'',internalNotes:'',birthDate:'',birthdayConsent:false,whatsapp:'',clientEmail:'',serviceDurations:{},startMinute:null,whatsappConsent:false,followUpConsent:false,depositReceived:false}));setRefresh(value=>value+1);
+      setForm(current=>({...current,maintenance:false,clientName:'',internalNotes:'',birthDate:'',birthdayConsent:false,whatsapp:'',clientEmail:'',serviceDurations:{},startMinute:null,whatsappConsent:true,followUpConsent:true,depositReceived:false}));setRefresh(value=>value+1);
     }
   }
   return <><form className="editor manual-booking" onSubmit={submit}><h3 className="manual-section-title">Dados da responsável</h3>

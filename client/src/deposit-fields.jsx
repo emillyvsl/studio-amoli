@@ -27,7 +27,7 @@ export function PaymentLink({bookingId}){
 }
 
 export function DepositFields({value,onChange,remaining}){
-  return <div className="commission-fields">
+  return <div className="commission-fields deposit-fields">
     <label>Quem recebeu o sinal?
       <select required value={value.depositRecipient||''} onChange={e=>onChange({...value,depositRecipient:e.target.value})}>
         <option value="">Selecione</option><option value="studio">Studio Amoli</option>

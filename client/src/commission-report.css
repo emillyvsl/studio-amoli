@@ -5,6 +5,10 @@
 .commission-options [role=status]{padding:12px;background:#f6f1fa;border-radius:6px}
 .commission-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,100%),1fr));gap:16px;margin:22px 0}
 .commission-fields label{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+.deposit-fields{row-gap:6px}
+.deposit-fields > label{align-content:start;grid-row:span 3;grid-template-rows:subgrid}
+.deposit-fields > label :is(input,select){box-sizing:border-box;height:44px;margin:0}
+.deposit-fields small{font-size:12px;font-weight:400;color:#5f5566}
 .commission-fields :is(input,select){width:100%;min-width:0;min-height:44px;background:white;color:inherit;border:1px solid #d9cce2;border-radius:7px;padding:8px 10px;font:400 15px var(--sans)}
 .commission-actions,.commission-actions button{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
 .commission-actions button{justify-content:center}
