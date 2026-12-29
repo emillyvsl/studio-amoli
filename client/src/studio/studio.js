@@ -8,6 +8,7 @@ let catalog=defaults.map(item=>({...item,...serviceDetails(item)}))
 let catalogStatus="loading";
 
 document.getElementById('root').innerHTML=markup
+document.getElementById('copyright-year').textContent=new Date().getFullYear()
 const formatPrice=value=>new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value);
 function priceText(item){return item.price==null?"Sob consulta":formatPrice(item.price);}
 const levels=["Sem preenchimento","Preenchimento leve","Preenchimento intermediário","Preenchimento intenso","Preenchimento máximo"];
@@ -57,16 +58,6 @@ function catalogPrice(item){
 }
 
 const categories=["Cílios","Sobrancelhas","Facial"];
-const gallery=[
-  {title:"Volume Sirena",service:"Volume Sirena",category:"Cílios",subtitle:"Efeito delineado",description:"O volume aumenta do centro ao canto externo dos olhos, criando um delineado suave."},
-  {title:"Volume Kim Kardashian",service:"Volume Kim Kardashian",category:"Cílios",subtitle:"Textura e contraste",description:"Fios mais longos intercalados com os curtos criam pontas definidas e um olhar marcante."},
-  {title:"Fio a fio clássico",service:"Fio a fio clássico",category:"Cílios",subtitle:"Leveza e comprimento",description:"Extensões individuais realçam os cílios naturais, criando um acabamento delicado, definido e discreto.",pos:"0% 0%",column:"0%",sheet:"lashes",alt:"Referência ilustrativa de extensão clássica de cílios"},
-  {title:"Volume Brasileiro",service:"Volume Brasileiro",category:"Cílios",subtitle:"Volume com leveza",description:"Uma proposta de cílios mais preenchidos, com volume suave e um olhar expressivo sem perder a leveza.",pos:"100% 0%",column:"100%",sheet:"lashes",alt:"Referência ilustrativa de cílios volumosos"},
-  {title:"Efeito Molhado",service:"Efeito Molhado",category:"Cílios",subtitle:"Definição e textura",description:"Fios definidos em pequenos agrupamentos criam um efeito marcante, com textura e destaque para o olhar.",pos:"50% 0%",column:"50%",sheet:"lashes",alt:"Referência ilustrativa de cílios com efeito molhado"},
-  {title:"Design de sobrancelhas",service:"Design simples",category:"Sobrancelhas",subtitle:"Forma e harmonia",description:"Um design pensado para valorizar o formato natural das sobrancelhas e harmonizar seus traços.",pos:"0% 100%",column:"0%",sheet:"care",alt:"Referência ilustrativa de sobrancelha modelada"},
-  {title:"Brow Lamination",service:"Brow Lamination",category:"Sobrancelhas",subtitle:"Alinhamento e movimento",description:"Fios direcionados e alinhados para um aspecto mais uniforme, cheio e bem cuidado das sobrancelhas.",pos:"50% 100%",column:"50%",sheet:"care",alt:"Referência ilustrativa de sobrancelhas alinhadas e escovadas"},
-  {title:"Limpeza de pele",service:"Limpeza de pele",category:"Facial",subtitle:"Um momento de autocuidado",description:"Um cuidado facial para renovar a sensação de limpeza e frescor, disponível com Sarah Matana.",pos:"100% 100%",column:"100%",sheet:"care",alt:"Referência ilustrativa de rosto após cuidados faciais"}
-];
 // One illustrative photo per service. Existing portfolio references are reused where possible.
 const newServicePhotos=[
   "Volume Sirena","Volume Kim Kardashian","Volume Wispy","Anime Lashes",
@@ -74,8 +65,12 @@ const newServicePhotos=[
   "Fox Eyes","Volume Luxo","Volume Glamour","Lash Lifting",
   "Design com henna","Design com tintura","Depilação do buço"
 ];
-const servicePhotos=new Map(gallery.filter(item=>item.pos).map(item=>[item.service,{
-  src:"/images/result-references.webp",size:"300% 200%",pos:item.pos,ratio:"1"
+const servicePhotos=new Map([
+  "Fio a fio clássico","Efeito Molhado","Volume Brasileiro",
+  "Design simples","Brow Lamination","Limpeza de pele"
+].map((name,index)=>[name,{
+  src:"/images/result-references.webp",size:"300% 200%",
+  pos:(index%3)*50+"% "+Math.floor(index/3)*100+"%",ratio:"1"
 }]));
 newServicePhotos.forEach((name,index)=>servicePhotos.set(name,{
   src:"/images/service-references.webp",size:"400% 400%",
@@ -88,13 +83,6 @@ function servicePhoto(item){
     const frame=document.createElement("div");frame.className="catalog-photo";
     const img=document.createElement("img");img.className="catalog-real-photo";img.src=serviceImage(item);img.alt="Foto de "+item.name+" do catálogo";img.loading="lazy";img.decoding="async";
     frame.append(img);
-    if(img.getAttribute("src")==="/images/catalog/lash-lifting.webp"){
-      const after=img.cloneNode();
-      after.alt="";
-      after.classList.add("lifting-after");
-      frame.classList.add("lifting-comparison");
-      frame.append(after);
-    }
     return frame;
   }
   const frame=document.createElement("div");frame.className="catalog-photo";
@@ -109,7 +97,7 @@ const $$=(selector)=>[...document.querySelectorAll(selector)];
 const normal=(value)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 const durationText=(duration)=>duration<60?duration+" min":Math.floor(duration/60)+"h"+(duration%60?String(duration%60).padStart(2,"0"):"");
 const pages=["inicio","servicos","sobre"];
-let page="inicio",category="Todos",galleryCategory="Todos",search="",professionalFilter=null,styleFilter="Todos",fillFilter="Todos";
+let page="inicio",category="Todos",search="",professionalFilter=null,styleFilter="Todos",fillFilter="Todos";
 function durationRange(item){
   const values=[...new Set(item.providers.map(p=>p.duration))].sort((a,b)=>a-b);
   if(!values.length)return "A confirmar";
@@ -254,59 +242,64 @@ $("#fill-filter").addEventListener("change",event=>{fillFilter=event.target.valu
 function serviceImage(item){
   return item?.image || (item?.photo ? "/images/catalog/"+item.photo+".webp" : "");
 }
-function beginPortfolioBooking(item){
-  const service=catalog.find(service=>service.name===item.service);
- if(service)openBooking(service);else goToPage("/servicos");
-}
-const portfolioDescriptions={
-  "Cílios":"O comprimento, a curvatura e a distribuição dos fios mudam o efeito da extensão. Você pode escolher um acabamento discreto, alongar o canto externo ou dar mais volume ao olhar.",
-  "Sobrancelhas":"O desenho acompanha o arco natural das suas sobrancelhas. O design define o contorno, enquanto a Brow Lamination direciona os fios para dar um aspecto mais cheio.",
-  "Facial":"A limpeza de pele ajuda a remover impurezas e o excesso de oleosidade do rosto. Converse com a profissional sobre a sensibilidade da sua pele e os cuidados que já fazem parte da sua rotina."
-};
+const homeCategories=[
+  {
+    name:"Cílios",
+    description:"A curvatura, o comprimento e a distribuição dos fios dão forma ao olhar. Podemos realçar seus cílios naturais, alongar os cantos externos ou criar um volume mais marcante.",
+    photos:["Volume Sirena","Volume Kim Kardashian","Volume Brasileiro"]
+  },
+  {
+    name:"Sobrancelhas",
+    description:"O desenho parte do arco natural das suas sobrancelhas. O design define o contorno, a henna preenche pequenas falhas e a Brow Lamination alinha os fios para um acabamento mais cheio.",
+    photos:["Brow Lamination","Design simples","Design com henna"]
+  },
+  {
+    name:"Facial",
+    description:"A limpeza de pele ajuda a remover impurezas e o excesso de oleosidade. Antes de começar, conversamos sobre a sensibilidade da sua pele e os cuidados que já fazem parte da sua rotina.",
+    photos:["Limpeza de pele",
+      {alt:"Rosto após cuidados faciais",position:"100% 0%"},
+      {alt:"Detalhe da textura da pele",position:"100% 100%"}]
+  }
+];
 function renderGallery(){
-  const groups=Object.keys(portfolioDescriptions);
-  renderPills($("#gallery-filters"),["Todos",...groups],galleryCategory,value=>{galleryCategory=value;renderGallery();});
-  const grid=$("#gallery-grid");grid.replaceChildren();
-  for(const name of groups){
-    if(galleryCategory!=="Todos"&&galleryCategory!==name)continue;
+  const grid=$("#gallery-grid");
+  grid.replaceChildren();
+  for(const {name,description,photos} of homeCategories){
     const section=document.createElement("section");
-    const intro=document.createElement("header");intro.className="portfolio-intro";
-    intro.append(textNode("h3",name),textNode("p",portfolioDescriptions[name]));
-    const services=document.createElement("div");
-    for(const item of gallery.filter(entry=>entry.category===name))services.append(portfolioService(item));
-    section.append(intro,services);
+    section.className="home-category";
+    const intro=document.createElement("div");
+    intro.className="portfolio-intro";
+    const book=action("Agendar",()=>{
+      resetCatalog();
+      category=name;
+      goToPage("/servicos");
+    });
+    book.setAttribute("aria-label","Agendar · "+name);
+    intro.append(textNode("h3",name),textNode("p",description),book);
+    const images=document.createElement("div");
+    images.className="category-images";
+    for(const title of photos){
+      if(typeof title==="object"){
+        const detail=document.createElement("span");
+        detail.className="care-detail";
+        detail.setAttribute("role","img");
+        detail.setAttribute("aria-label","Imagem ilustrativa: "+title.alt);
+        detail.style.backgroundPosition=title.position;
+        images.append(detail);
+        continue;
+      }
+      const src=serviceImage(catalog.find(s=>s.name===title))||serviceImage(defaults.find(s=>s.name===title));
+      if(src){
+        const img=document.createElement("img");
+        img.src=src;img.alt=title;img.loading="lazy";
+        images.append(img);
+      }else{
+        images.append(servicePhoto({name:title}));
+      }
+    }
+    section.append(intro,images);
     grid.append(section);
   }
-}
-function portfolioService(item){
-    const feature=document.createElement("article");feature.className="portfolio-feature";
-    const copy=document.createElement("div");copy.className="feature-copy";
-    const cta=action("Agendar",()=>beginPortfolioBooking(item),true);
-    cta.classList.add("feature-book");
-    cta.setAttribute("aria-label","Agendar "+item.title);
-    copy.append(textNode("span",item.subtitle,"eyebrow"),textNode("h4",item.title),textNode("p",item.description),cta);
-    const mosaic=document.createElement("div");mosaic.className="photo-mosaic";
-    const src=serviceImage(catalog.find(service=>service.name===item.service))||serviceImage(defaults.find(s=>s.name===item.service));
-    const photos=src?[{src,original:true,alt:item.title}]:[
-      {src:"/images/result-references.webp",pos:item.pos,alt:item.alt},
-      {src:"/images/portfolio-"+item.sheet+".webp",pos:item.column+" 0%",alt:item.alt+" — vista em ângulo"},
-      {src:"/images/portfolio-"+item.sheet+".webp",pos:item.column+" 100%",alt:item.alt+" — detalhe"}
-    ];
-    photos.forEach((photo,index)=>{
-      const frame=document.createElement("div");
-      frame.className="portfolio-photo"+(index===0?" photo-main":"");
-      const tile=document.createElement(photo.original?"img":"span");
-      if(photo.original){
-        tile.className="catalog-real-photo";tile.src=photo.src;tile.alt=photo.alt;tile.loading="lazy";
-      }else{
-        tile.className="result-image photo-tile";tile.style.backgroundImage='url("'+photo.src+'")';tile.style.backgroundPosition=photo.pos;
-        tile.setAttribute("role","img");tile.setAttribute("aria-label",photo.alt);
-        if(index===0)frame.append(textNode("span","Imagem ilustrativa","image-source"));
-      }
-      frame.append(tile);mosaic.append(frame);
-    });
-    feature.append(copy,mosaic);
-    return feature;
 }
 function textNode(tag,content,className){
   const element=document.createElement(tag);element.textContent=content;

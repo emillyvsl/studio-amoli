@@ -224,7 +224,6 @@ dialog::backdrop{background:#23132cb9;backdrop-filter:blur(3px)}
 .result-image{width:100%;aspect-ratio:1;overflow:hidden;background-color:var(--lilac);background-image:url('/images/result-references.webp');background-size:300% 200%;background-repeat:no-repeat}
 .result-card .gallery-caption{padding:17px 20px 19px}
 .result-card .gallery-caption h3{font-size:26px;line-height:1.2}
-.portfolio-links{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:24px}
 .booking-section{scroll-margin-top:102px}
 .booking-section+.booking-section{margin-top:36px;padding-top:31px;border-top:1px solid var(--border)}
 .professional-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
@@ -255,7 +254,7 @@ dialog::backdrop{background:#23132cb9;backdrop-filter:blur(3px)}
 .photo-avatar img{object-position:50% 26%}
 @media(max-width:960px){.professional-card{padding:17px;gap:13px}.professional-avatar{width:74px;height:74px}.professional-info>strong{font-size:26px}.category-option{padding:12px;gap:8px}.category-option-symbol{width:36px;height:36px;font-size:22px}.category-option strong{font-size:21px}.category-option .pro-check{width:20px;height:20px}.result-card .gallery-caption h3{font-size:22px}}
 @media(max-width:780px){.result-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.home-portfolio{padding-top:40px;padding-bottom:35px;scroll-margin-top:78px}.professional-grid{grid-template-columns:1fr;gap:12px}.professional-card{min-height:105px}.category-options{grid-template-columns:1fr}.category-option{padding:14px}.booking-section+.booking-section{margin-top:26px;padding-top:22px}.booking-section{scroll-margin-top:83px}.professional-info>span{font-size:14px}}
-@media(max-width:480px){.portfolio-links{flex-direction:column;align-items:stretch}.portfolio-links .text-link{align-self:flex-start}.result-card .gallery-caption{padding:13px 11px}.result-card .gallery-caption h3{font-size:20px}.professional-avatar{width:65px;height:65px;font-size:38px}.professional-info>strong{font-size:25px}.professional-info>span{font-size:14px}.professional-card{gap:12px;padding:14px}.professional-card .pro-check{width:21px;height:21px}.compact-service{min-height:170px}.booking-summary{align-items:start;flex-direction:column}.booking-summary span{font-size:13px}}
+@media(max-width:480px){.result-card .gallery-caption{padding:13px 11px}.result-card .gallery-caption h3{font-size:20px}.professional-avatar{width:65px;height:65px;font-size:38px}.professional-info>strong{font-size:25px}.professional-info>span{font-size:14px}.professional-card{gap:12px;padding:14px}.professional-card .pro-check{width:21px;height:21px}.compact-service{min-height:170px}.booking-summary{align-items:start;flex-direction:column}.booking-summary span{font-size:13px}}
 
 /* Studio Amoli — white, lilac and gold */
 :root{
@@ -303,6 +302,13 @@ nav a.active:after{background:var(--gold)}
 .footer-main h3{color:var(--purple-dark)}
 .footer-main a,.footer-main p,.footer-bottom{color:var(--body)}
 .footer-main .footer-cta{color:var(--purple-dark)}
+.footer-contact :is(p,a){display:flex;align-items:flex-start;gap:9px;margin-bottom:12px}
+.footer-contact svg{flex:none;width:19px;height:19px;margin-top:2px;color:var(--purple-dark);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:540px){
+  .footer-contact{grid-column:1/-1}
+  .footer-contact a{align-items:center;min-height:44px;margin-bottom:0}
+  .footer-contact svg{margin-top:1px}
+}
 .footer-bottom{border-top-color:var(--gold-line)}
 .booking-progress .step.active i{background:var(--gold)}
 .close-button{border-color:var(--gold-line)}
@@ -312,6 +318,7 @@ nav a.active:after{background:var(--gold)}
 .home-portfolio>.section-head{align-items:flex-end;margin-bottom:23px}
 .home-portfolio .gallery-note{margin:0 0 10px}
 .portfolio-features{display:flex;flex-direction:column}
+.gallery-instagram{display:flex;width:fit-content;margin:0 auto;min-height:44px;text-align:center}
 .portfolio-feature{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.75fr);align-items:center;gap:clamp(32px,5vw,68px);padding:48px 0;border-bottom:1px solid var(--gold-line)}
 .portfolio-feature:first-child{padding-top:28px}
 .portfolio-feature:nth-child(even){grid-template-columns:minmax(0,1.75fr) minmax(0,.95fr)}
@@ -326,7 +333,6 @@ nav a.active:after{background:var(--gold)}
 .portfolio-photo{position:relative;display:block;background:var(--lilac);border:0;padding:0;overflow:hidden;border-radius:3px;min-width:0;min-height:0}
 .portfolio-photo.photo-main{grid-row:1/span 2}
 .photo-tile{position:absolute;display:block;width:100%;aspect-ratio:1;top:50%;left:50%;transform:translate(-50%,-50%);transition:transform .25s ease;background-size:300% 200%}
-.portfolio-links{margin-top:25px}
 .portfolio-selection{margin-bottom:18px;border-left:3px solid var(--gold);font-size:15px}
 @media(max-width:960px) and (min-width:781px){
   .portfolio-feature,.portfolio-feature:nth-child(even){gap:26px}
@@ -411,7 +417,13 @@ nav a.active:after{background:var(--gold)}
 
 /* Catalog photo, price and technique specifications. */
 .catalog-real-photo{height:100%;width:100%;display:block;object-fit:cover;object-position:center}
-.catalog-real-photo.lifting-after{display:none}
+.catalog-real-photo[src$="/lash-lifting.webp"]{
+  position:absolute;bottom:0;height:202%;object-position:50% 100%;
+}
+.catalog-real-photo[src$="/fio-a-fio.webp"]{
+  position:absolute;left:50%;top:50%;height:auto;transform-origin:0 0;
+  transform:rotate(87deg) scale(.81) translate(-43%,-58%);
+}
 .location-section img[src$="/fachada.jpg"]{
   align-self:center;justify-self:center;width:min(100%,560px);height:auto;
   min-height:0;aspect-ratio:1;object-fit:cover;object-position:center;
@@ -433,31 +445,38 @@ nav a.active:after{background:var(--gold)}
 .home-portfolio .section-head h2,.home-about h2{font-size:clamp(40px,5vw,64px);text-wrap:balance}
 .portfolio-intro h3{margin:0 0 14px;font:600 clamp(32px,3.55vw,48px)/1.15 var(--serif);color:var(--purple-dark);letter-spacing:-.03em}
 .portfolio-intro p{max-width:680px;margin:0;font-size:clamp(16px,1.5vw,18px);line-height:1.7;color:var(--body)}
-.portfolio-intro::after{content:"";display:block;width:55px;height:2px;background:var(--gold);margin:24px 0 0}
+.portfolio-intro .button{margin-top:22px;min-width:140px}
 .portfolio-photo .image-source{z-index:1}
 @media(max-width:620px){
-  .lifting-comparison .catalog-real-photo{position:absolute;display:block;width:calc(50% - 1px);height:200%;top:0;left:0;object-position:50% 0}
-  .lifting-comparison .lifting-after{top:auto;left:auto;bottom:0;right:0;object-position:50% 100%}
-  .catalog-real-photo[src$="/fio-a-fio.webp"]{object-position:50% 46%}
   .catalog-real-photo[src$="/efeito-molhado.webp"]{object-position:50% 56%}
   .catalog-real-photo[src$="/anime.webp"]{object-position:50% 42%}
   .catalog-real-photo[src$="/wispy.webp"]{object-position:50% 42%}
   .catalog-real-photo[src$="/shine.webp"]{object-position:50% 65%}
-  .catalog-real-photo[src$="/fox-eyes.webp"]{object-position:50% 59%}
   .catalog-real-photo[src$="/design-simples.webp"]{object-position:50% 61%}
-  .catalog-real-photo[src$="/henna.webp"]{object-position:50% 76%}
   .catalog-real-photo[src$="/brow-lamination.webp"]{object-position:50% 54%}
   .catalog-real-photo[src$="/sirena.webp"]{--tilt:37deg;--focus:54%}
-  .catalog-real-photo[src$="/egipcio.webp"]{--tilt:-70deg;--focus:51%}
   .catalog-real-photo[src$="/kim-kardashian.webp"]{--tilt:-67deg;--focus:61%;--zoom:1.22;--x:56%}
   .catalog-real-photo[src$="/aura.webp"]{--tilt:-83deg;--focus:52%;--x:55%}
   .catalog-real-photo[src$="/luxo.webp"]{--tilt:47deg;--focus:45%;--zoom:1.32;--x:47%}
   .catalog-real-photo[src$="/glamour.webp"]{--tilt:-52deg;--focus:54%;--zoom:1.32;--x:60%}
-  .catalog-real-photo:is([src$="/sirena.webp"],[src$="/egipcio.webp"],[src$="/kim-kardashian.webp"],[src$="/aura.webp"],[src$="/luxo.webp"],[src$="/glamour.webp"]){
+  .catalog-real-photo:is([src$="/sirena.webp"],[src$="/kim-kardashian.webp"],[src$="/aura.webp"],[src$="/luxo.webp"],[src$="/glamour.webp"]){
     position:absolute;left:50%;top:50%;height:auto;
     transform:rotate(var(--tilt)) scale(var(--zoom,1.16)) translate(calc(-1 * var(--x,50%)),calc(-1 * var(--focus)));
     transform-origin:0 0;
   }
+}
+.catalog-real-photo[src$="/henna.webp"]{
+  position:absolute;left:50%;top:50%;height:auto;transform-origin:0 0;
+  transform:rotate(90deg) scale(1.02) translate(-58%,-50%);
+}
+.catalog-photo:has(> .catalog-real-photo[src$="/luxo.webp"]){transform:scaleX(-1)}
+.catalog-real-photo[src$="/fox-eyes.webp"]{
+  position:absolute;left:50%;top:50%;height:auto;transform-origin:0 0;
+  transform:rotate(49deg) scale(1.15) translate(-52%,-59%);
+}
+.catalog-real-photo[src$="/egipcio.webp"]{
+  position:absolute;left:50%;top:50%;height:auto;transform-origin:0 0;
+  transform:rotate(-70deg) scale(1.04) translate(-43%,-53%);
 }
 .image-source{position:absolute;bottom:8px;left:8px;border-radius:4px;background:#fffffff0;color:var(--purple-dark);padding:4px 7px;font-size:11px;font-weight:700}
 .catalog-style-filters{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:0 0 18px}
@@ -614,4 +633,32 @@ nav a.active:after{background:var(--gold)}
   .catalog-card .catalog-photo{height:20svh}
   .catalog-card .catalog-specs,.catalog-card .catalog-maintenance{padding-block:5px}
   .catalog-card .catalog-name{font-size:19px}
+}
+
+.home-category{
+  display:grid;grid-template-columns:1fr 1.25fr;align-items:center;
+  gap:clamp(32px,6vw,88px);padding:clamp(36px,5vw,72px) 0;
+}
+.home-category + .home-category{border-top:1px solid #e9deef}
+.home-category .portfolio-intro{padding:0;text-align:left}
+.category-images{
+  --gap:clamp(8px,1vw,14px);
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);
+  grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gap);
+  aspect-ratio:1.25;min-width:0;width:100%;
+}
+.category-images>*{display:block;width:100%;height:100%;min-height:0;object-fit:cover;border-radius:clamp(12px,1.5vw,20px);overflow:hidden}
+.category-images>:first-child{grid-row:span 2;position:relative;aspect-ratio:auto}
+.category-images>img[src$="/henna.webp"]{object-position:center 86%;transform:rotate(90deg)}
+.category-images .catalog-photo-image{display:block;position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;width:auto}
+.care-detail{background:url("/images/portfolio-care.webp") no-repeat;background-size:300% 200%}
+@media(min-width:781px){
+  .home-category:nth-child(even){grid-template-columns:1.25fr 1fr}
+  .home-category:nth-child(even) .category-images{order:-1}
+}
+@media(max-width:780px){
+  .home-category{grid-template-columns:1fr;gap:22px;padding:32px 0}
+  .home-category .portfolio-intro p{font-size:16px;line-height:1.6}
+  .home-category .portfolio-intro .button{margin-top:16px}
+  .home-portfolio>.section-head{margin-bottom:0}
 }

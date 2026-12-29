@@ -1,3 +1,5 @@
+import {confirmedDeposit} from './commission-entries.js';
+import {clientLabel} from './commission.mjs';
 import {appointmentDuration,serviceDetails} from './amoli-catalog.js';
 import {randomUUID} from 'node:crypto';
 import {validateBirthDate} from './birthdays.js';
@@ -42,12 +44,12 @@ export async function bookingContext(db, date, professionalId, serviceIds, range
     db.block.findMany({ where: { date: { lte: lastDate }, endDate: { gte: bookingDate }, OR: [{ professionalId: null }, { professionalId }] } })
   ]);
   if(services.some(s=>s.price===null))fail('Serviço sob consulta. Entre em contato com o Studio pelo WhatsApp.');
-  if (!professional?.active || services.length !== serviceIds.length || services.some(s => !Number.isInteger(s.duration) || s.duration < 15 || s.duration > 600) || (!professional.allServices && serviceIds.some(id => !professional.serviceIds.includes(id)))) fail('O profissional não realiza todos os serviços selecionados.');
+  if (!professional?.active || services.length !== serviceIds.length || services.some(s => !Number.isInteger(s.duration) || s.duration < 2 || s.duration > 600) || (!professional.allServices && serviceIds.some(id => !professional.serviceIds.includes(id)))) fail('O profissional não realiza todos os serviços selecionados.');
   try{validateComplements(services,serviceIds);}catch(error){fail(error.message);}
   if (manual && (!serviceDurations || typeof serviceDurations !== 'object' || Array.isArray(serviceDurations) ||
     Object.entries(serviceDurations).some(([id, duration]) => !serviceIds.some(serviceId => String(serviceId) === id) ||
-      !Number.isInteger(duration) || duration < 15 || duration > 1440))) {
-    fail('Informe uma duração de 15 a 1440 minutos para cada serviço ajustado.');
+      !Number.isInteger(duration) || duration < 2 || duration > 1440))) {
+    fail('Informe uma duração de 2 a 1440 minutos para cada serviço ajustado.');
   }
   const catalogServices = serviceIds.map(id => {
     const service=services.find(s=>s.id===id);
@@ -84,7 +86,10 @@ export async function createBooking(body, user, manual = false, transaction = lo
     fail('Cada reserva deve ter uma única profissional. Faça outra reserva para pagar separadamente.');
   }
   const groupId=items.length>1?randomUUID():null;
-  const clientName = cleanText(body.clientName,120), whatsapp = phone(body.whatsapp);
+  const awaitingPayment=!manual||body.collectOnline===true;
+  if(manual&&awaitingPayment&&body.depositReceived)fail('Escolha entre link de pagamento e sinal já recebido.');
+  if(groupId&&body.depositAmountCents!=null)fail('Registre o sinal parcial por atendimento.');
+  const clientName = cleanText(body.clientName,120).replace(/\b(?:undefined|null)\b/gi,'').replace(/\s+/g,' ').trim(), whatsapp = phone(body.whatsapp);
   if(manual&&body.internalNotes!=null&&(typeof body.internalNotes!=='string'||body.internalNotes.trim().length>2000))fail('A observa\u00e7\u00e3o deve ter at\u00e9 2.000 caracteres.');
   const internalNotes=manual?cleanText(body.internalNotes,2000)||null:null;
   const birthDate=manual&&(body.birthDate==null||body.birthDate==='')?null:validateBirthDate(body.birthDate);
@@ -94,7 +99,7 @@ export async function createBooking(body, user, manual = false, transaction = lo
   if (clientName.length < 2 || !/^\d{10,13}$/.test(whatsapp)) fail('Informe nome e WhatsApp com DDD.');
   if (!manual && user.role === 'EMPLOYEE') fail('Funcionários não criam reservas.',403);
   return transaction(async tx => {
-    const expiresAt=manual?null:new Date(Date.now()+600000);
+    const expiresAt=awaitingPayment?new Date(Date.now()+600000):null;
     const rows=[];
     let cents=0;
     const contexts=[];
@@ -107,7 +112,7 @@ export async function createBooking(body, user, manual = false, transaction = lo
     for(const [index,item] of items.entries()){
       const {date,professionalId,serviceIds,startMinute}=item;
       const ctx=contexts[index];
-      const plan = availablePlan(ctx,date,startMinute,null,new Date(),manual);
+      const plan = availablePlan(ctx,date,startMinute,null,new Date(),manual&&!awaitingPayment);
       if (!plan) fail('Este horário não está disponível. Atualize a consulta.',409);
       plan.totalPrice=(Math.round(plan.totalPrice*100)-discounts[index])/100;
       if(item.expectedTotalPrice!==undefined&&(!Number.isFinite(item.expectedTotalPrice)||Math.round(item.expectedTotalPrice*100)!==Math.round(plan.totalPrice*100)))fail('O valor deste horário mudou. Atualize os horários antes de confirmar.',409);
@@ -121,10 +126,11 @@ export async function createBooking(body, user, manual = false, transaction = lo
         serviceNames: ctx.services.map(s => s.isMaintenance ? s.name+" (manutenção)" : s.name), bookingDate: ctx.bookingDate,
         startMinute, endMinute: plan.end, segments: plan.segments, totalMinutes: ctx.duration,
         totalPrice: plan.totalPrice, surcharge:plan.surcharge, groupId, deposit:(Math.round(cents*.3)-previous)/100,
-        status: manual ? 'Confirmado' : 'Aguardando pagamento', expiresAt,
-        followUpConsent:body.followUpConsent===true, whatsappConsent: body.whatsappConsent === true, paid: manual && body.depositReceived === true
+        status: awaitingPayment ? 'Aguardando pagamento' : 'Confirmado', expiresAt,
+        followUpConsent:body.followUpConsent===true, whatsappConsent: body.whatsappConsent === true, paid:false,
+        ...(manual && body.depositReceived === true ? confirmedDeposit(body,Math.round(cents*.3)-previous,user.id) : {})
       } });
-      if(manual){await queueConfirmation(tx,booking);await queueGoogleCalendar(tx,booking);}
+      if(!awaitingPayment){await queueConfirmation(tx,booking);await queueGoogleCalendar(tx,booking);}
       rows.push(booking);
     }
     return {...rows[0],...groupTotals(rows)};
@@ -132,7 +138,7 @@ export async function createBooking(body, user, manual = false, transaction = lo
 }
 export function presentBooking(b, employee = false) {
   const status = b.status === 'Aguardando pagamento' && (!b.expiresAt || b.expiresAt <= new Date()) ? 'Expirado' : b.status;
-  const result = { id: b.id, protocol:b.protocol, created_at:b.createdAt?.toISOString(), client_name: b.clientName, client_email:b.clientEmail, birth_date:b.birthDate?dateString(b.birthDate):null, whatsapp: b.whatsapp, booking_date: dateString(b.bookingDate), professional_id: b.professionalId, professional_name: b.professional?.name, services: b.serviceNames, start: minutesToTime(b.startMinute), end: minutesToTime(b.endMinute), start_minute: b.startMinute, end_minute: b.endMinute, segments: b.segments, status, expires_at: b.expiresAt, whatsapp_consent: b.whatsappConsent };
+  const result = { id: b.id, protocol:b.protocol, created_at:b.createdAt?.toISOString(), client_name: clientLabel(b.clientName), client_email:b.clientEmail, birth_date:b.birthDate?dateString(b.birthDate):null, whatsapp: b.whatsapp, booking_date: dateString(b.bookingDate), professional_id: b.professionalId, professional_name: b.professional?.name, services: b.serviceNames, start: minutesToTime(b.startMinute), end: minutesToTime(b.endMinute), start_minute: b.startMinute, end_minute: b.endMinute, segments: b.segments, status, expires_at: b.expiresAt, whatsapp_consent: b.whatsappConsent };
   result.cancellation_reason=b.cancellationReason||null;
   result.group_id=b.groupId;
   result.is_test=b.isTest===true;

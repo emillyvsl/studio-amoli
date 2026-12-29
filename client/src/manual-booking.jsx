@@ -1,4 +1,5 @@
 import {servicesFor} from './professional-services.mjs';
+import {DepositFields} from './deposit-fields';
 import ManualAppointmentDialog from './manual-appointment-dialog';
 import {freeSlots} from './booking-slots.mjs';
 import BookingGroup,{appointment,pricedAppointments} from './booking-group';
@@ -10,7 +11,7 @@ import {Search,X,Plus,ChevronDown} from 'lucide-react';
 import {api,money,dateLabel,time} from './api';
 
 const normalized=value=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-export default function ManualBooking({workspace,save,onCancel}){
+export default function ManualBooking({workspace,save,onCancel,canReceive}){
   const [items,setItems]=useState([]);
   const [form,setForm]=useState({clientName:'',internalNotes:'',birthDate:'',birthdayConsent:false,whatsapp:'',clientEmail:'',serviceIds:[],serviceDurations:{},professionalId:'',date:'',startMinute:null,whatsappConsent:false,followUpConsent:false,depositReceived:false});
   const [slots,setSlots]=useState([]),[error,setError]=useState(''),[busy,setBusy]=useState(false),[query,setQuery]=useState(''),[refresh,setRefresh]=useState(0);
@@ -96,7 +97,8 @@ export default function ManualBooking({workspace,save,onCancel}){
   async function submit(event){
     event.preventDefault();
     if(!chosenSlot){setError('Escolha um horário disponível antes de confirmar.');return;}
-    if(await save('/bookings/manual',{...form,items:priced,expectedTotalPrice:priced.at(-1)?.expectedTotalPrice,professionalId:Number(form.professionalId)})){
+    const depositAmountCents=form.depositReceived&&priced.length===1&&form.receivedAmount?Math.round(Number(form.receivedAmount)*100):undefined;
+    if(await save('/bookings/manual',{...form,depositAmountCents,items:priced,expectedTotalPrice:priced.at(-1)?.expectedTotalPrice,professionalId:Number(form.professionalId)})){
       setItems([]);
       setForm(current=>({...current,maintenance:false,clientName:'',internalNotes:'',birthDate:'',birthdayConsent:false,whatsapp:'',clientEmail:'',serviceDurations:{},startMinute:null,whatsappConsent:false,followUpConsent:false,depositReceived:false}));setRefresh(value=>value+1);
     }
@@ -143,8 +145,11 @@ export default function ManualBooking({workspace,save,onCancel}){
       </div>}
     {chosenSlot&&<p className="service-surcharge">Neste horário: {money(priced.at(-1).expectedTotalPrice)}{chosenSlot.surcharge>0?` (inclui ${money(chosenSlot.surcharge)} de taxa)`:""}.</p>}{chosenSlot?.serviceSegments?.length>1&&<div className="service-order-summary"><strong>Ordem dos serviços</strong>{chosenSlot.serviceSegments.map((part,index)=><p key={index}>{part.name}: {time(part.start)}–{time(part.end)}{part.surcharge>0?` · + ${money(part.surcharge)} de horário extra`:""}</p>)}</div>}<BookingGroup onRemoveCurrent={removeCurrent} items={items} setItems={setItems} current={current} onAdd={addAppointment} busy={busy}/><div className="manual-options"><label className="check-label"><input type="checkbox" checked={form.whatsappConsent} onChange={e=>setForm({...form,whatsappConsent:e.target.checked})}/>Cliente autorizou mensagens no WhatsApp</label>
     <label className="check-label"><input type="checkbox" checked={form.followUpConsent} onChange={e=>setForm({...form,followUpConsent:e.target.checked})}/>Cliente autorizou pedidos de avaliação e lembretes de retoque pelo WhatsApp</label>
-    <label className="check-label"><input type="checkbox" checked={form.depositReceived} onChange={e=>setForm({...form,depositReceived:e.target.checked})}/>Sinal recebido por outro meio</label>
-    </div><div className="manual-submit"><small>O atendimento será confirmado diretamente na agenda.</small><button className="primary-button" disabled={!chosenSlot||busy||!!error||!form.serviceIds.length||!form.professionalId}>Confirmar atendimento</button><button type="button" className="outline-button" onClick={onCancel}>Cancelar</button></div>
+    <label className="check-label"><input type="checkbox" checked={!!form.collectOnline}
+      onChange={e=>setForm({...form,collectOnline:e.target.checked,depositReceived:false})}/>Cobrar sinal pela InfinitePay da profissional</label>
+    {canReceive&&!form.collectOnline&&<label className="check-label"><input type="checkbox" checked={form.depositReceived} onChange={e=>setForm({...form,depositReceived:e.target.checked,depositRecipient:'',depositMethod:'',receivedAmount:''})}/>{priced.length>1?'Sinal integral recebido do grupo':'Sinal recebido por outro meio'}</label>}
+    {canReceive&&form.depositReceived&&<DepositFields value={form} onChange={setForm} remaining={priced.length===1?Math.round(priced[0].expectedTotalPrice*30)/100:null}/>}
+    </div><div className="manual-submit"><small>{form.collectOnline?'Após reservar, abra o atendimento na agenda e gere o link do sinal. O prazo de pagamento é de 10 minutos.':'O atendimento será confirmado diretamente na agenda.'}</small><button className="primary-button" disabled={!chosenSlot||busy||!!error||!form.serviceIds.length||!form.professionalId}>{form.collectOnline?'Reservar e aguardar sinal':'Confirmar atendimento'}</button><button type="button" className="outline-button" onClick={onCancel}>Cancelar</button></div>
   </form>
   {dialog&&<ManualAppointmentDialog changeService={dialog.changeService} form={form}
     services={assigned} professionals={team.filter(p=>p.id===Number(form.professionalId))} reserved={[...items,current]}

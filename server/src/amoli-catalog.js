@@ -11,7 +11,7 @@ const professionals=[
   {id:"sarah",name:"Sarah Matana",photo:null,categories:["Cílios","Sobrancelhas","Facial"],
     services:[...mapped(["Fio a fio clássico","Efeito Molhado","Volume Brasileiro","Volume Egípcio","Volume Aura","Volume Sirena","Fox Eyes"],"Cílios",120),...browServices,{name:"Depilação do buço",category:"Sobrancelhas",duration:10},{name:"Limpeza de pele",category:"Facial",duration:90}]}
 ];
-for(const person of professionals)person.services.push({name:"Remoção da extensão",category:"Cílios",duration:30});
+for(const person of professionals)person.services.push({name:"Remoção da extensão",category:"Cílios",duration:20});
 // One entry per procedure, with its actual eligible professionals and durations.
 const catalogMap=new Map();
 professionals.forEach(pro=>pro.services.forEach(service=>{
@@ -34,13 +34,13 @@ const catalogDetails={
   "Volume Egípcio":{photo:"egipcio",price:130,fill:3,style:"Marcante",maintenance:100,description:"Fios em formato W para um olhar intenso e preenchido."},
   "Volume Luxo":{photo:"luxo",price:150,fill:4,style:"Marcante",maintenance:120,description:"Volume com alta densidade e preenchimento."},
   "Volume Glamour":{photo:"glamour",price:150,fill:4,style:"Marcante",maintenance:120,description:"Volume com alta densidade e preenchimento."},
-  "Efeito Gringo":{description:"Descrição oficial pendente."},
+  "Efeito Gringo":{price:140,description:""},
   "Design simples":{photo:"design-simples",price:30,description:"Modelagem e alinhamento dos fios naturais, respeitando o formato do rosto, sem henna."},
   "Design com henna":{photo:"henna",price:50,description:"Modelagem dos fios com aplicação de henna para preencher falhas e realçar o formato."},
-  "Design com tintura":{description:"Design associado à coloração dos fios da sobrancelha."},
+  "Design com tintura":{price:50,description:"Design associado à coloração dos fios da sobrancelha."},
   "Brow Lamination":{photo:"brow-lamination",price:120,description:"Alinhamento e reorganização dos fios naturais, proporcionando um efeito lifting."},
-  "Depilação do buço":{description:"Remoção dos pelos da região acima dos lábios."},
-  "Limpeza de pele":{description:"Procedimento de cuidado facial voltado à limpeza da pele. Consulte Sarah Matana para conhecer as etapas."},
+  "Depilação do buço":{price:10,description:"Remoção dos pelos da região acima dos lábios."},
+  "Limpeza de pele":{price:100,description:"Procedimento de cuidado facial voltado à limpeza da pele. Consulte Sarah Matana para conhecer as etapas."},
   "Remoção da extensão":{photo:"remocao",price:50,description:"A remoção é feita exclusivamente no Studio Amoli, com produto próprio para retirar as extensões de cílios.",removal:true}
 };
 const catalog=[...catalogMap.values()].map(item=>({...item,...(catalogDetails[item.name]||{})}));
@@ -88,7 +88,7 @@ export function validateDetails(d,team){
     !(d.maintenance===null || Number.isFinite(d.maintenance)&&d.maintenance>0&&d.maintenance<=99999999&&
       Number(d.maintenance.toFixed(2))===d.maintenance) ||
     !d.durations || typeof d.durations!=='object'||Array.isArray(d.durations) ||
-    Object.entries(d.durations).some(([id,min])=>!team.some(p=>String(p.id)===id)||!Number.isInteger(min)||min<15||min>600))
-    throw new Error('Confira a subcategoria, o preenchimento, a manutenção e as durações de 15 a 600 minutos.');
+    Object.entries(d.durations).some(([id,min])=>!team.some(p=>String(p.id)===id)||!Number.isInteger(min)||min<2||min>600))
+    throw new Error('Confira a subcategoria, o preenchimento, a manutenção e as durações de 2 a 600 minutos.');
   return {style:d.style,fill:d.fill,colors:d.colors.trim(),conditions:d.conditions.trim(),maintenance:d.maintenance,durations:d.durations};
 }

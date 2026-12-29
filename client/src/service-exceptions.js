@@ -69,14 +69,14 @@ export function removeException(hours,group,salonHours){
   return result;
 }
 export function nextExtraSlot(hours,salonHours,day,duration,added=[]){
-  if(!Number.isInteger(duration)||duration<15||duration>600)return null;
+  if(!Number.isInteger(duration)||duration<2||duration>600)return null;
   const rule=modernRule(hours?.[day]),normal=rule?.open!==undefined?rule:salonHours[day];
   if(!normal)return null;
   const open=Math.max(normal.close,...(rule?.extras||[]).map(extra=>extra.close),...added.map(slot=>slot.close));
   return open+duration<=1440?{open,close:open+duration}:null;
 }
 export function slotsFromException(group,duration){
-  if(!Number.isInteger(duration)||duration<15)return [];
+  if(!Number.isInteger(duration)||duration<2)return [];
   const starts=group.starts||Array.from({length:Math.floor((group.close-group.open)/duration)},(_,index)=>group.open+index*duration);
   return starts.filter(open=>open+duration<=group.close).map(open=>({open,close:open+duration}));
 }

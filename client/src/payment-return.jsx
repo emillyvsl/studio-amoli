@@ -1,6 +1,6 @@
 ﻿import React,{useEffect,useState,useRef} from 'react';
 import {CheckCircle2,Clock3,AlertCircle,LoaderCircle,ArrowRight,RefreshCw} from 'lucide-react';
-import {send} from './api';
+import {api,send} from './api';
 import Account from './account';
 import Brand from './brand';
 import {announcePaymentUpdate} from './reservation-payment';
@@ -10,7 +10,16 @@ export default function PaymentReturn(){
   const checking=useRef(false);
   const verify=async()=>{
     if(checking.current)return;checking.current=true;setState('loading');setNeedsLogin(false);
-    try{const result=await send('/payments/check',Object.fromEntries(new URLSearchParams(window.location.search)));setProtocol(result.protocol||'');announcePaymentUpdate();setState(result.confirmed?'confirmed':'pending');setMessage(result.confirmed?'O sinal foi recebido e seu atendimento está confirmado.':`${result.status}${result.reason?` ${result.reason}`:''}`);}
+    try{
+      const params=new URLSearchParams(window.location.search);
+      const manual=params.get('reservaManual');
+      const result=manual?await api('/payments/manual-status/'+encodeURIComponent(manual)):await send('/payments/check',Object.fromEntries(params));
+      setProtocol(result.protocol||'');announcePaymentUpdate();
+      setState(result.confirmed?'confirmed':'pending');
+      setMessage(result.confirmed?'O sinal foi recebido e seu atendimento está confirmado.':manual?
+        'Aguardando a confirmação da InfinitePay. Se já pagou, não pague novamente. Confira a situação com o Studio.':
+        `${result.status}${result.reason?` ${result.reason}`:''}`);
+    }
     catch(error){setState('error');setMessage(error.message);setNeedsLogin(error.status===401);}
     finally{checking.current=false;}
   };

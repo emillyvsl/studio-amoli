@@ -303,7 +303,7 @@ export function createBaileys({
   async function start(manual){
     if(paused()||shutdown||closing||socket||retry||brokenJournal||status==='invalid'||(!manual&&status==='failed'))return snapshot();
     if(!baileysConfigured()){
-      if(manual)throw new Error('Ative o Baileys e configure a chave de criptografia no servidor.');
+      if(manual)throw new Error('Solicite ao suporte a configuração do WhatsApp.');
       return snapshot();
     }
     if(starting)return starting;
@@ -441,9 +441,9 @@ export function registerBaileys(app,requireRoot,requireManagement=requireRoot){
   app.post('/api/admin/whatsapp/baileys/message',requireRoot,async(req,res)=>{
     const text=typeof req.body.text==='string'?req.body.text.trim():'';
     if(!text||text.length>2000)return res.status(400).json({error:'Escreva uma mensagem de até 2.000 caracteres.'});
-    if(!baileysConfigured()||baileys.status().status!=='connected')return res.status(409).json({error:'Conecte o WhatsApp pelo Baileys antes de enviar.'});
+    if(!baileysConfigured()||baileys.status().status!=='connected')return res.status(409).json({error:'Conecte o WhatsApp antes de enviar.'});
     const result=await baileys.send(req.body.phone,text);
-    res.json({...result,message:'Mensagem aceita pelo Baileys. Confira o recebimento no destino.'});
+    res.json({...result,message:'Mensagem aceita para envio. Confira o recebimento no destino.'});
   });
   app.post('/api/admin/whatsapp/baileys/retry-saved',requireRoot,async(_req,res)=>res.json(await baileys.retrySaved()));
   app.post('/api/admin/whatsapp/baileys/connect',requireManagement,async(req,res)=>res.json(present(req,await baileys.connect())));

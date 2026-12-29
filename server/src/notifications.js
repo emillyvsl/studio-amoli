@@ -80,7 +80,7 @@ async function dispatchNotifications({includeReminders=true,db=prisma,sendBailey
       let data;
       try{
         if(await skipFollowUp(db,entry))data={status:'Cancelada',error:'Prazo encerrado, retorno já agendado ou autorização indisponível.'};
-        else if(whatsappProvider()!=='baileys')data={status:'Falhou',error:'O pós-atendimento requer WhatsApp via Baileys.'};
+        else if(whatsappProvider()!=='baileys')data={status:'Falhou',error:'O pós-atendimento requer uma conexão direta com o WhatsApp.'};
         else{
           const body=['followup-selagem','followup-mechas'].includes(entry.kind)
             ?retouchText(entry.booking,entry.kind.slice('followup-'.length)):entry.body;

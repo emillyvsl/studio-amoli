@@ -1,6 +1,6 @@
 import {catalog,professionals} from '../src/amoli-catalog.js';
 
-// Facial care stays available for quotes until the studio sets its price.
+
 export const salonCatalog=catalog.filter(item=>(item.price!=null||item.category==='Facial') && item.providers.length).map(item=>({
   category:item.category,name:item.name,description:item.description||item.name,
   price:item.price??null,duration:Math.max(...item.providers.map(p=>p.duration)),

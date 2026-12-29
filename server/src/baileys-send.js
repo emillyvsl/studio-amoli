@@ -28,9 +28,9 @@ export async function sendWithTyping(socket,to,text,{delayMs=typingDelay(),wait=
     const result=await socket.sendMessage(jid,{text});
     if(!result?.key?.id)throw new Error('Envio sem confirmação.');
     onSent(result);
-    return {status:'Aceita pelo Baileys',sid:result.key.id};
+    return {status:'Aceita para envio',sid:result.key.id};
   }catch(error){
-    throw Object.assign(new Error(error.invalidDestination?error.message:attempted?'Resposta de envio desconhecida. Confira no WhatsApp antes de repetir.':'Não foi possível preparar o envio pelo Baileys. Confira a conexão e tente novamente.'),{uncertain:attempted,status:attempted?502:422});
+    throw Object.assign(new Error(error.invalidDestination?error.message:attempted?'Resposta de envio desconhecida. Confira no WhatsApp antes de repetir.':'Não foi possível preparar o envio pelo WhatsApp. Confira a conexão e tente novamente.'),{uncertain:attempted,status:attempted?502:422});
   }finally{
     await socket.sendPresenceUpdate('paused',jid).catch(()=>{});
   }

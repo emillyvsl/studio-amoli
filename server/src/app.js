@@ -1,3 +1,7 @@
+import {confirmedDeposit,depositState,reportRow,reportSelect} from './commission-entries.js';
+import {clientLabel} from './commission.mjs';
+import {accountFor,configuredIds} from './infinitepay-accounts.js';
+import {paymentUrls} from './config.js';
 import {serviceDetails,validateDetails} from './amoli-catalog.js';
 import {queueFollowUps} from './follow-ups.js';
 import {birthdayContacts} from './birthdays.js';
@@ -38,9 +42,9 @@ app.get('/api/admin/clients/search',requireAdmin,async(req,res)=>{
   const query=normalize(cleanText(req.query.q,120));
   if(query.length<2)return res.json({clients:[]});
   const bookings=await prisma.booking.findMany({where:{isTest:false},select:{id:true,clientName:true,whatsapp:true,clientEmail:true,birthDate:true,birthdayConsent:true,whatsappConsent:true},orderBy:{id:'desc'}});
-  const clients=birthdayContacts(bookings).filter(group=>group.bookings.some(b=>normalize(b.clientName).includes(query))).map(group=>{
+  const clients=birthdayContacts(bookings).filter(group=>group.bookings.some(b=>normalize(clientLabel(b.clientName)).includes(query))).map(group=>{
     const latest=group.latest;
-    return {id:latest.id,name:latest.clientName,whatsapp:latest.whatsapp,email:latest.clientEmail||'',birthDate:group.birth?dateString(group.birth):'',birthdayConsent:latest.birthdayConsent,whatsappConsent:latest.whatsappConsent};
+    return {id:latest.id,name:clientLabel(latest.clientName),whatsapp:latest.whatsapp,email:latest.clientEmail||'',birthDate:group.birth?dateString(group.birth):'',birthdayConsent:latest.birthdayConsent,whatsappConsent:latest.whatsappConsent};
   }).sort((a,b)=>Number(normalize(b.name).startsWith(query))-Number(normalize(a.name).startsWith(query))||a.name.localeCompare(b.name,'pt-BR')).slice(0,10);
   res.json({clients});
 });
@@ -52,7 +56,7 @@ app.post('/api/bookings/lookup',async(req,res)=>{
   if(!attempt||attempt.until<=now)protocolAttempts.set(key,{count:1,until:now+60000});else attempt.count++;
   if(protocolAttempts.size>1000)for(const [ip,item] of protocolAttempts)if(item.until<=now)protocolAttempts.delete(ip);
   const protocol=String(req.body.protocol||'').trim().toUpperCase();
-  const short=/^BG-\d{4,12}$/.test(protocol);
+  const short=/^(?:SA|BG)-\d{4,12}$/.test(protocol);
   if(!short&&!/^BG-[A-F0-9]{24}$/.test(protocol))return res.status(404).json({error:'Protocolo não encontrado. Confira o código recebido.'});
   const b=await prisma.booking.findUnique({where:{protocol},include:{professional:{select:{name:true}}}});
   if(!b)return res.status(404).json({error:'Protocolo não encontrado. Confira o código recebido.'});
@@ -101,10 +105,14 @@ const availabilityDatesHandler=async(req,res)=>{
 app.get('/api/availability/dates',availabilityDatesHandler);
 app.get('/api/admin/availability/dates',requireAdmin,async(req,res)=>{req.adminAvailability=true;return availabilityDatesHandler(req,res);});
 app.post('/api/bookings', requireBookingUser, async (req,res) => {
+  if((process.env.NODE_ENV==='production'||paymentsConfigured())&&!accountFor((req.body.items?.[0]??req.body).professionalId))
+    fail('O pagamento online desta profissional ainda não está disponível. Entre em contato com o Studio.',409);
   const b = await createBooking(req.body,req.user);
   res.status(201).json({ bookingId: b.id, expiresAt: b.expiresAt, status: b.status, totalPrice: Number(b.totalPrice), deposit: Number(b.deposit) });
 });
 app.post('/api/bookings/manual', requireAdmin, async (req,res) => {
+  if(req.body.collectOnline===true&&(!accountFor((req.body.items?.[0]??req.body).professionalId)||!webhookEnabled()||!paymentUrls().webhook))
+    fail('Configure a conta da profissional e o webhook da InfinitePay antes de gerar um link.',409);
   const b = await createBooking({...req.body,depositReceived:isRoot(req.user)&&req.body.depositReceived===true},req.user,true);
 
   scheduleNotificationDispatch();
@@ -112,8 +120,10 @@ app.post('/api/bookings/manual', requireAdmin, async (req,res) => {
 });
 app.get('/api/bookings', requireUser, async (req,res) => {
   const where = isManagement(req.user) ? {} : req.user.role === 'EMPLOYEE' ? { professionalId: req.user.professional.id } : { customerId: req.user.id };
-  const bookings = await prisma.booking.findMany({ where, include: { professional: true }, orderBy: [{ bookingDate: 'asc' },{ startMinute: 'asc' }] });
-  res.json(bookings.map(b => ({...presentBooking(b,!isRoot(req.user)),...(isManagement(req.user)||req.user.role==='EMPLOYEE'?{internal_notes:b.internalNotes||null}:{})})));
+  const bookings = await prisma.booking.findMany({ where, include: { professional: true,
+    ...(isRoot(req.user)?{commissionEntries:reportSelect.commissionEntries}:{})
+  }, orderBy: [{ bookingDate: 'asc' },{ startMinute: 'asc' }] });
+  res.json(bookings.map(b => ({...presentBooking(b,!isRoot(req.user)),...(isRoot(req.user)?depositState(b):{}),...(isManagement(req.user)||req.user.role==='EMPLOYEE'?{manual_checkout:isManagement(req.user)&&b.customerId===null&&b.status==="Aguardando pagamento",internal_notes:b.internalNotes||null}:{})})));
 });
 async function reservationSnapshot(id,user) {
   await reconcileInterruptedCheckouts();
@@ -222,6 +232,7 @@ app.patch('/api/bookings/:id/status', requireStaff, async (req,res) => {
     const reason=typeof req.body.cancellationReason==='string'?req.body.cancellationReason.trim():'';
     if(req.body.status==='Cancelado'&&(!reason||reason.length>1000))fail('Informe o motivo do cancelamento com até 1.000 caracteres.');
     const rows=b.status==='Aguardando pagamento'?await bookingGroup(tx,b):[b];
+    if(rows.length>1&&req.body.depositAmountCents!=null)fail('Registre o sinal parcial por atendimento.');
     let updatedBooking;
     for(const row of rows){
       const b=row;
@@ -231,7 +242,9 @@ app.patch('/api/bookings/:id/status', requireStaff, async (req,res) => {
         const plan = availablePlan(ctx,dateString(b.bookingDate),b.startMinute,b.id);
         if (!plan || plan.end !== b.endMinute) fail('A disponibilidade mudou. Não foi possível confirmar.',409);
       }
-      const result = await tx.booking.update({ where: { id:b.id }, data: { status: req.body.status, ...(req.body.status==='Cancelado'?{cancellationReason:reason}:{}), paid: b.paid || (isRoot(req.user) && req.body.depositReceived === true), ...(req.body.status === 'Confirmado' ? { expiresAt: null } : {}) } });
+      const receipt=isRoot(req.user)&&req.body.depositReceived===true&&!b.paid&&req.body.status==='Confirmado'
+        ?confirmedDeposit(req.body,Math.round(Number(b.deposit)*100),req.user.id):{};
+      const result = await tx.booking.update({ where: { id:b.id }, data: { status: req.body.status, ...(req.body.status==='Cancelado'?{cancellationReason:reason}:{}), ...receipt, ...(req.body.status === 'Confirmado' ? { expiresAt: null } : {}) } });
       if (result.status === 'Confirmado') await queueConfirmation(tx,result);
       if (result.status === 'Concluído') await queueFollowUps(tx,result);
       await queueGoogleCalendar(tx,result);
@@ -250,10 +263,16 @@ app.patch('/api/bookings/:id/deposit',requireRoot,async(req,res)=>{
     if(!booking)fail('Atendimento não encontrado.',404);
     if(booking.isTest)fail('Agendamentos de teste não registram recebimentos.',409);
     if(booking.status!=='Confirmado')fail('Registre o sinal de um atendimento confirmado.',409);
+    const entries=await tx.commissionEntry.findMany({where:{bookingId:id}});
+    const state=depositState({...booking,commissionEntries:entries});
+    if(booking.paid||state.deposit_version!==(req.body.version??0))fail('O sinal mudou. Atualize a agenda.',409);
+    if(booking.groupId&&req.body.depositAmountCents!=null)fail('Para o grupo, confirme o sinal integral.');
     for(const row of await bookingGroup(tx,booking)){
-      if(row.paid||row.status==='Cancelado'||row.status==='Expirado')continue;
-      const updated=await tx.booking.update({where:{id:row.id},data:{paid:true}});
-      await queueConfirmation(tx,updated);
+      if(row.paid||row.status!=='Confirmado'||row.isTest)continue;
+      const previous=row.id===id?state:depositState({...row,commissionEntries:await tx.commissionEntry.findMany({where:{bookingId:row.id}})});
+      const receipt=confirmedDeposit(req.body,Math.round(Number(row.deposit)*100),req.user.id,Math.round(previous.deposit_received*100));
+      const updated=await tx.booking.update({where:{id:row.id},data:receipt});
+      if(updated.paid)await queueConfirmation(tx,updated);
     }
   });
   res.json({ok:true});scheduleNotificationDispatch();
@@ -264,27 +283,17 @@ app.get('/api/admin/reports/commissions',requireAdmin,async(req,res)=>{
     Number(professionalId)>2147483647||!validDate(from)||!validDate(to)||from>to){
     fail('Selecione a profissional e um período válido.');
   }
+  const percent=req.query.percent??'40';
+  if(typeof percent!=='string'||!/^\d+(\.\d{1,2})?$/.test(percent)||Number(percent)>100)fail('Percentual inválido.');
   const rows=await prisma.booking.findMany({
     where:{professionalId:Number(professionalId),bookingDate:{gte:asDate(from),lte:asDate(to)},status:'Concluído',isTest:false},
-    select:{id:true,bookingDate:true,clientName:true,serviceNames:true,totalPrice:true,paid:true,groupId:true,
-      payments:{where:{status:'Aprovado'},select:{id:true},take:1}},
-    orderBy:[{bookingDate:'asc'},{startMinute:'asc'},{id:'asc'}]
+    select:reportSelect,orderBy:[{bookingDate:'asc'},{startMinute:'asc'},{id:'asc'}]
   });
-  // A cobrança do grupo pode estar em outro horário ou com outra profissional.
-  const groups=[...new Set(rows.map(row=>row.groupId).filter(Boolean))];
-  const approved=groups.length?await prisma.booking.findMany({
-    where:{groupId:{in:groups},payments:{some:{status:'Aprovado'}}},select:{groupId:true}
-  }):[];
-  const paidGroups=new Set(approved.map(row=>row.groupId));
-  res.set('Cache-Control','no-store').json(rows.map(row=>({
-    id:row.id,date:dateString(row.bookingDate),client:row.clientName,services:row.serviceNames,
-    depositSource:row.payments.length||paidGroups.has(row.groupId)?'system':row.paid?'manual':'unconfirmed',
-    cents:Math.round(Number(row.totalPrice)*100)
-  })));
+  res.set('Cache-Control','no-store').json(rows.map(b=>reportRow(b,Number(percent))));
 });
 app.get('/api/admin/workspace', requireAdmin, async (req,res) => {
   const [salon,services,professionals,blocks,payments,notifications,categories] = await Promise.all([getSalon(),prisma.service.findMany({ orderBy: { id: 'asc' } }),prisma.professional.findMany({ orderBy: { id: 'asc' },include:{user:{select:{role:true}}} }),prisma.block.findMany({ orderBy: { date: 'asc' } }),prisma.payment.findMany({ orderBy: { createdAt: 'desc' }, take: 200 }),prisma.notification.findMany({ orderBy: { id: 'desc' }, take: 200 }),prisma.category.findMany({orderBy:{name:'asc'}})]);
-  res.json({ paymentEvents:isRoot(req.user)?await prisma.paymentEvent.findMany({orderBy:{createdAt:'desc'},take:100}):[],salon,services:services.map(s=>({...s,details:serviceDetails(s,professionals)})),professionals,blocks,payments:isRoot(req.user)?payments:[],notifications:isRoot(req.user)?notifications:[],categories,confirmationDraft:isRoot(req.user)?confirmationPreview():null,integrations: { payments: paymentsConfigured(), whatsapp: notificationsConfigured(), whatsappProvider:whatsappProvider(),whatsappDemo:whatsappProvider()==='meta'&&process.env.META_WHATSAPP_CONFIRMATION_TEMPLATE==='jaspers_market_order_confirmation_v1',metaConfigured:metaConfigured(),webhook: webhookEnabled(), reminders: process.env.REMINDERS_ENABLED === 'true' } });
+  res.json({ paymentEvents:isRoot(req.user)?await prisma.paymentEvent.findMany({orderBy:{createdAt:'desc'},take:100}):[],salon,services:services.map(s=>({...s,details:serviceDetails(s,professionals)})),professionals:professionals.map(p=>({...p,infinitepayReady:!!accountFor(p.id)})),blocks,payments:isRoot(req.user)?payments:[],notifications:isRoot(req.user)?notifications:[],categories,confirmationDraft:isRoot(req.user)?confirmationPreview():null,integrations: { payments: paymentsConfigured(), whatsapp: notificationsConfigured(), whatsappProvider:whatsappProvider(),whatsappDemo:whatsappProvider()==='meta'&&process.env.META_WHATSAPP_CONFIRMATION_TEMPLATE==='jaspers_market_order_confirmation_v1',metaConfigured:metaConfigured(),webhook: webhookEnabled(), reminders: process.env.REMINDERS_ENABLED === 'true' } });
 });
 app.put('/api/admin/salon', requireAdmin, async (req,res) => {
   const { hours, reminderHours } = req.body; validateHours(hours);
@@ -312,7 +321,7 @@ app.post('/api/admin/services', requireAdmin, async (req,res) => {
   try{validateServiceHours(req.body.hours);}catch(error){fail(error.message);}
   const { duration,price } = req.body;
   const data = { name: cleanText(req.body.name,120), category: cleanText(req.body.category,80), description: cleanText(req.body.description,1500), image: cleanText(req.body.image,1000), duration, price, active: req.body.active === true,managerOnly:req.body.managerOnly===true };
-  if (!data.name || !Number.isInteger(duration) || duration < 15 || duration > 600 || (price!==null&&(!Number.isFinite(price)||price<0||price>99999999)) || (data.image && !/^https:\/\//.test(data.image) && !/^\/images\/[\w/-]+\.(jpg|jpeg|png|webp)$/i.test(data.image) && !/^\/api\/images\/[\da-f-]+\.(jpg|png|webp)$/.test(data.image))) fail('Confira nome, duração (15–600 min), preço e imagem.');
+  if (!data.name || !Number.isInteger(duration) || duration < 2 || duration > 600 || (price!==null&&(!Number.isFinite(price)||price<0||price>99999999)) || (data.image && !/^https:\/\//.test(data.image) && !/^\/images\/[\w/-]+\.(jpg|jpeg|png|webp)$/i.test(data.image) && !/^\/api\/images\/[\da-f-]+\.(jpg|png|webp)$/.test(data.image))) fail('Confira nome, duração (2–600 min), preço e imagem.');
   const id = req.body.id;
   if (id != null && (!Number.isInteger(id) || id < 1)) fail('Serviço inválido.');
   res.json(await locked(async tx => {
@@ -423,15 +432,26 @@ app.delete('/api/admin/blocks/:id', requireAdmin, async (req,res) => {
   const id = Number(req.params.id); if (!Number.isInteger(id)) fail('Bloqueio inválido.');
   await locked(tx => tx.block.delete({ where: { id } })); res.json({ ok: true });
 });
-app.get('/api/payments/config', (_req,res) => res.json({ configured: paymentsConfigured() }));
+app.get('/api/payments/config', (_req,res) => res.json({ configured:paymentsConfigured(),professionalIds:configuredIds() }));
+// A client paying a link shared by the Studio has no booking session.
+// Only report the webhook result, never client details or the booking protocol.
+app.get('/api/payments/manual-status/:order',async(req,res)=>{
+  if(!/^[a-f0-9-]{36}$/i.test(req.params.order))fail('Pedido inválido.');
+  const payment=await prisma.payment.findFirst({
+    where:{id:req.params.order,booking:{customerId:null}},select:{status:true,booking:{select:{status:true,paid:true}}}
+  });
+  const confirmed=payment?.status==='Aprovado'&&payment.booking.paid&&['Confirmado','Em atendimento','Concluído'].includes(payment.booking.status);
+  res.set('Cache-Control','no-store').json({confirmed:!!confirmed});
+});
 app.post('/api/payments/checkout', requireBookingUser, async (req,res) => res.json(await checkout(req.body.bookingId,req.user,req.body.retry===true)));
+app.post('/api/admin/payments/checkout',requireAdmin,async(req,res)=>res.json(await checkout(req.body.bookingId,req.user,req.body.retry===true)));
 app.post('/api/payments/check', requireBookingUser, async (req,res) => res.json(await verifyPayment(req.body,req.user)));
 registerPaymentEvents(app,requireRoot);
 app.post('/api/admin/notifications/run', requireRoot, async (_req,res) => res.json(await processNotifications()));
 app.post('/api/admin/notifications/test',requireRoot,async(req,res)=>{
   if(whatsappProvider()==='baileys'){
     const result=await baileys.send(req.body.phone,'Studio Amoli: teste de conexão do WhatsApp.');
-    return res.json({...result,message:'Mensagem aceita pelo Baileys. Confira o recebimento no destino.'});
+    return res.json({...result,message:'Mensagem aceita para envio. Confira o recebimento no destino.'});
   }
   const result=await sendMetaTemplate(metaTestMessage(req.body.phone));
   res.json({ok:true,status:result.status,message:'A Meta aceitou a solicitação. Isso ainda não comprova entrega no WhatsApp.'});

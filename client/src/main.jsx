@@ -31,8 +31,10 @@ import './booking-theme.css';
 function App() {
   const [items,setItems]=useState([]);
   const [maintenance,setMaintenance]=useState(null);
-  const [catalog,setCatalog]=useState(null),[error,setError]=useState(''),[step,setStep]=useState(1),[serviceIds,setServiceIds]=useState([]),[professionalId,setProfessionalId]=useState(''),[date,setDate]=useState(''),[scheduleStage,setScheduleStage]=useState('professional'),[slots,setSlots]=useState([]),[slot,setSlot]=useState(null),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[user,setUser]=useState(null),[client,setClient]=useState({name:'',birthDate:'',whatsapp:'',email:'',termsAccepted:false}),[booking,setBooking]=useState(null),[paymentConfigured,setPaymentConfigured]=useState(false),[checkoutUrl,setCheckoutUrl]=useState('');
+  const [catalog,setCatalog]=useState(null),[error,setError]=useState(''),[step,setStep]=useState(1),[serviceIds,setServiceIds]=useState([]),[professionalId,setProfessionalId]=useState(''),[date,setDate]=useState(''),[scheduleStage,setScheduleStage]=useState('professional'),[slots,setSlots]=useState([]),[slot,setSlot]=useState(null),[busy,setBusy]=useState(false),[refresh,setRefresh]=useState(0),[user,setUser]=useState(null),[client,setClient]=useState({name:'',birthDate:'',whatsapp:'',email:'',termsAccepted:false}),[booking,setBooking]=useState(null),[paymentAccounts,setPaymentAccounts]=useState([]),[checkoutUrl,setCheckoutUrl]=useState('');
   const reserving=useRef(false);
+  const paymentConfigured=paymentAccounts.includes(Number(booking?.professionalId||professionalId));
+  const missingAccount=!paymentConfigured&&(import.meta.env.PROD||paymentAccounts.length>0);
   useEffect(()=>{
     api('/catalog').then(data=>{
       const requested=new URLSearchParams(location.search).get('servico');
@@ -51,14 +53,14 @@ function App() {
       if(window.location.pathname==='/pagamento-concluido'||window.location.pathname==='/equipe'||new URLSearchParams(window.location.search).has('painel'))return;
       let saved=null;try{const id=Number(localStorage.getItem(reservationKey(d.user.id)));if(Number.isInteger(id)&&id>0)saved=await api(`/bookings/${id}`);}catch{}
       if(!saved?.booking||['Confirmado','Cancelado','Concluído','Em atendimento'].includes(saved.booking.status))saved=await api('/bookings/pending');
-      if(saved.booking){setBooking({bookingId:saved.booking.id});setStep(4);}
+      if(saved.booking){setBooking({bookingId:saved.booking.id,professionalId:saved.booking.professional_id});setStep(4);}
     }).catch(()=>{});
-    api('/payments/config').then(d=>setPaymentConfigured(d.configured)).catch(()=>{});
+    api('/payments/config').then(d=>setPaymentAccounts(d.professionalIds||[])).catch(()=>{});
   },[]);
   useEffect(()=>{
     const focus=()=>{
       if(!slot)setRefresh(v=>v+1);
-      api('/payments/config').then(data=>setPaymentConfigured(data.configured)).catch(()=>{});
+      api('/payments/config').then(data=>setPaymentAccounts(data.professionalIds||[])).catch(()=>{});
     };
     window.addEventListener('focus',focus);
     return()=>window.removeEventListener('focus',focus);
@@ -159,13 +161,13 @@ function App() {
     try{
       if(!bookingUser||bookingUser.role!=='CLIENT'){const guest=await send('/auth/guest',{name:client.name,whatsapp:client.whatsapp});bookingUser=guest.user;setUser(bookingUser);}
       const result=await send('/bookings',{items:priced.map(({slot,...item})=>item),clientName:client.name,birthDate:client.birthDate,birthdayConsent:client.termsAccepted===true,whatsapp:client.whatsapp,clientEmail:client.email,termsAccepted:client.termsAccepted,termsVersion:'2026-11-08',expectedTotalPrice:total,followUpConsent:client.termsAccepted===true,whatsappConsent:client.termsAccepted===true,date,startMinute:slot.start,professionalId:Number(professionalId),serviceIds});
-      setBooking(result);setCheckoutUrl('');setStep(4);try{localStorage.setItem(reservationKey(bookingUser.id),String(result.bookingId));}catch{}
+      setBooking({...result,professionalId:Number(professionalId)});setCheckoutUrl('');setStep(4);try{localStorage.setItem(reservationKey(bookingUser.id),String(result.bookingId));}catch{}
       if(paymentConfigured){try{setCheckoutUrl(await launchCheckout(result.bookingId,tab));}catch(e){setError(e.connectionLost?'Sua reserva foi criada, mas a resposta do pagamento foi interrompida. Atualize a situação abaixo antes de tentar novamente.':e.message);}}
     }catch(e){
       if(tab&&!tab.closed)tab.close();
       if(e.connectionLost){
         let pending=null;try{pending=await api('/bookings/pending');}catch{}
-        if(pending?.booking){setBooking({bookingId:pending.booking.id});setStep(4);try{localStorage.setItem(reservationKey(bookingUser?.id),String(pending.booking.id));}catch{}setError('Sua reserva foi localizada. Confira o contador e a situação do pagamento abaixo.');}
+        if(pending?.booking){setBooking({bookingId:pending.booking.id,professionalId:pending.booking.professional_id});setStep(4);try{localStorage.setItem(reservationKey(bookingUser?.id),String(pending.booking.id));}catch{}setError('Sua reserva foi localizada. Confira o contador e a situação do pagamento abaixo.');}
         else setError('A conexão foi interrompida antes de recebermos a resposta da reserva. Atualize a página para verificar se ela foi criada antes de tentar outra.');
       }else{setError(e.message);if(e.status===409){setSlot(null);setStep(2);setRefresh(v=>v+1);}if(e.status===401)setUser(null);}
     }
@@ -177,7 +179,7 @@ function App() {
   {step===2&&<BookingSchedule mainService={catalog.services.find(s=>s.id===serviceIds[0])} maintenance={maintenance} chooseMaintenance={value=>{setMaintenance(value);setDate('');setSlots([]);setSlot(null);}} optionalServices={optionalServices} hasAddons={addons.length>0} previousCount={items.length} stage={scheduleStage} setStage={setScheduleStage} professionals={eligible} professionalId={professionalId} setProfessionalId={setProfessionalId} date={date} setDate={setDate} slots={freeSlots(slots,items,date)} groupActions={<BookingGroup onRemoveCurrent={removeCurrent} items={items} setItems={setItems} current={current} busy={busy} onAdd={addAppointment} extraServices={extraServices}/>} slot={slot} setSlot={setSlot} busy={busy} onRefresh={()=>setRefresh(v=>v+1)} onBack={()=>location.assign("/servicos")} onContinue={()=>setStep(3)} services={selected} total={total} deposit={deposit}/>}
   {step===3&&<section className="details-panel"><button className="back-button" onClick={()=>setStep(2)}>← Voltar aos horários</button><form onSubmit={reserve}><h2>Dados da responsável</h2><label>Nome completo<input required autoComplete="name" placeholder="Nome da responsável pela reserva" minLength={2} maxLength={120} value={client.name} onChange={e=>setClient({...client,name:e.target.value})}/></label><label>Data de nascimento<input type="date" required autoComplete="bday" value={client.birthDate||''} onChange={e=>setClient({...client,birthDate:e.target.value})}/></label><label>WhatsApp com DDD<input placeholder="(68) 99999-9999" autoComplete="tel-national" type="tel" inputMode="numeric" pattern="\([0-9]{2}\) [0-9]{4,5}-[0-9]{4}" title="Informe o DDD e o número do WhatsApp" required value={client.whatsapp} onChange={e=>setClient({...client,whatsapp:formatWhatsApp(e.target.value)})}/></label><label>E-mail<input type="email" required autoComplete="email" maxLength={254} placeholder="Para receber a confirmação e o convite do atendimento" value={client.email||''} onChange={e=>setClient({...client,email:e.target.value})}/></label>
     <BookingGroup onRemoveCurrent={removeCurrent} items={items} setItems={setItems} current={current} busy={busy} onAdd={addAppointment} extraServices={extraServices}/>
-    <label className="check-label booking-terms"><input type="checkbox" required checked={client.termsAccepted===true} onChange={e=>setClient({...client,termsAccepted:e.target.checked})}/><span>Li e concordo com os <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e estou ciente da <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>. Autorizo mensagens pelo WhatsApp sobre a reserva, aniversário, avaliação e retoque.</span></label><p>Ao confirmar, os horários ficarão bloqueados por 10 minutos. O checkout abre em outra aba e o contador permanece nesta página.</p><button className="primary-button" disabled={busy||!slot||!client.termsAccepted}>{busy?'Preparando reserva…':paymentConfigured?'Reservar e pagar sinal':'Reservar horário'}</button>
+    <label className="check-label booking-terms"><input type="checkbox" required checked={client.termsAccepted===true} onChange={e=>setClient({...client,termsAccepted:e.target.checked})}/><span>Li e concordo com os <a href="/termos-de-uso" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e estou ciente da <a href="/politica-de-privacidade" target="_blank" rel="noopener noreferrer">Política de Privacidade</a>. Autorizo mensagens pelo WhatsApp sobre a reserva, aniversário, avaliação e retoque.</span></label>{missingAccount?<p className="notice" role="status">O pagamento online desta profissional está indisponível. Entre em contato com o Studio para agendar.</p>:<p>Ao confirmar, os horários ficarão bloqueados por 10 minutos. O checkout abre em outra aba e o contador permanece nesta página.</p>}<button className="primary-button" disabled={busy||!slot||!client.termsAccepted||missingAccount}>{busy?'Preparando reserva…':paymentConfigured?'Reservar e pagar sinal':'Reservar horário'}</button>
     <button type="button" className="cancel-draft" disabled={busy} onClick={cancelDraft}>Cancelar agendamento</button>
   </form></section>}
   {step===4&&booking&&<ReservationPayment bookingId={booking.bookingId} userId={user?.id} paymentConfigured={paymentConfigured} checkoutUrl={checkoutUrl} onNew={()=>{try{localStorage.removeItem(reservationKey(user?.id));}catch{}window.location.assign('/agendar?nova-reserva='+Date.now()+'#booking');}}/>}

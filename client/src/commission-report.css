@@ -14,11 +14,24 @@
 .commission-receipt :is(td,th){padding:10px 8px;border-bottom:1px solid #e5dcec}
 .commission-receipt th{background:#f6f1fa;color:#523665}
 .commission-receipt :is(td,th):nth-child(n+3){text-align:right;white-space:nowrap}
-.commission-receipt td:nth-child(2){width:36%}
+.commission-table{overflow-x:auto}
+.commission-table th:nth-child(n){white-space:normal;overflow-wrap:normal}
+.commission-table td:nth-child(2){min-width:138px}
+.commission-client strong,.commission-client li,.commission-meta span,.commission-signature{overflow-wrap:anywhere;white-space:normal;min-width:0}
+.commission-client ul{margin:2px 0 0;padding:0;list-style:none;color:#5f5566}
+.commission-client li:not(:only-child){list-style:disc;margin-left:1.1em}
+.commission-client li::marker{color:#603274}
+.commission-table td:nth-child(4){white-space:normal;overflow-wrap:normal}
+.commission-receipt [role=status]{padding:12px;background:#f6f1fa;border-radius:8px}
 .commission-receipt td[data-label="Sinal"]{white-space:normal}
 .commission-receipt dl{margin:0 0 24px}
 .commission-receipt dl div{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid #e5dcec}
-.commission-receipt dd{margin:0}
+.commission-receipt dd{margin:0;white-space:nowrap;font-variant-numeric:tabular-nums}
+.commission-receipt > footer{display:block;margin:0 auto;padding:0;border:0;font:inherit;color:inherit}
+@media screen{
+  .commission-receipt > footer{max-width:640px;margin-top:28px}
+  .commission-receipt > footer p{margin:0;text-align:center}
+}
 .commission-receipt dl div:last-child{font-weight:700;color:#603274}
 .commission-signature{max-width:320px;margin:56px auto 0;border-top:1px solid;text-align:center;padding-top:6px}
 @media screen and (max-width:960px){
@@ -26,12 +39,26 @@
   .commission-receipt thead{display:none}
   .commission-receipt tr{padding:12px 0;border-bottom:1px solid #d9cce2}
   .commission-receipt td,.commission-receipt td:nth-child(2){display:flex;justify-content:space-between;width:100%;padding:3px 0;border:0}
-  .commission-receipt td:nth-child(2){display:block;margin-bottom:6px}
+  .commission-receipt td:nth-child(2){display:block;margin-bottom:6px;box-sizing:border-box}
+  .commission-receipt td[data-label]::before{white-space:normal;text-align:left}
   .commission-receipt td[data-label]::before{content:attr(data-label);color:#5f5566}
   .commission-receipt td:last-child{font-weight:700;color:#603274}
   .commission-actions button{width:100%}
 }
 @media print{
+  @page commission{size:A4 portrait;margin:10mm}
+  .commission-receipt .commission-meta{margin:8px 0;display:flex;justify-content:space-between;flex-wrap:wrap}
+  .commission-receipt dl{margin-bottom:10px}
+  .commission-receipt dl div{padding:4px 0}
+  .commission-receipt footer p{margin:0}
+  .commission-signature{margin-top:38px}
+  body:has(.commission-report){page:commission}
+  .commission-table{overflow:visible}
+  .commission-table td:nth-child(2){min-width:0}
+  .commission-table th:nth-child(2){width:32%}
+  .commission-table thead{display:table-header-group}
+  .commission-receipt .commission-table table{font-size:10pt}
+  .commission-receipt .commission-table :is(th,td):nth-child(n){white-space:normal;padding:4px 3px;overflow-wrap:normal}
   body:has(.commission-report) :is(.manager-sidebar,.manager-topbar,.manager-mobile-nav,.dashboard-intro,.commission-options,.sidebar-scrim){display:none!important}
   body:has(.commission-report),body:has(.commission-report) :is(#root,.manager-shell,.manager-main,.manager-content,.workspace-body,.commission-report,.commission-receipt){
     display:block!important;background:white!important;width:auto!important;height:auto!important;min-height:0!important;
@@ -40,6 +67,10 @@
   .commission-receipt,.commission-receipt table{font-size:10pt;line-height:1.25}
   .commission-receipt :is(td,th){padding:5px}
   .commission-receipt h3{margin:12px 0 6px}
-  .commission-receipt tr,.commission-receipt footer{break-inside:avoid}
-  .commission-receipt h3{break-after:avoid}
+  .commission-receipt :is(.commission-table,table,tbody,footer,dl){break-inside:auto}
+  .commission-receipt :is(tr,dl div,.commission-signature){break-inside:avoid}
+  .commission-receipt :is(h3,dl div:nth-last-child(2),footer p){break-after:avoid}
+  .commission-receipt footer p{break-inside:avoid}
 }
+.commission-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #e5dcec;padding-bottom:10px}
+.commission-heading img{width:32%;max-width:125px;height:64px;object-fit:contain}

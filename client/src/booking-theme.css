@@ -1,5 +1,5 @@
 /* Paleta do Studio Amoli no agendamento público */
-.catalog-shell.services-shell {
+.catalog-shell:is(.services-shell,.lookup-page) {
   --ink:#36283b;
   --muted:#65596a;
   --gold:#603274;
@@ -69,3 +69,34 @@ body:has(.services-shell) .glam-alert-confirm {background-color:#6c4d83!importan
 .booking-mode label {display:flex;align-items:center;gap:10px;cursor:pointer}
 .booking-mode label input[type=radio] {width:18px;height:18px;margin:0}
 .booking-mode small {color:var(--muted);line-height:1.5}
+
+.catalog-shell.lookup-page .portfolio-topbar {
+  background:white;border-color:var(--line);box-shadow:0 4px 18px #6032740d;
+}
+.catalog-shell.lookup-page .portfolio-topbar nav>a {color:var(--ink)}
+.catalog-shell.lookup-page .portfolio-topbar nav>a:is(.portfolio-active,:hover) {
+  color:var(--gold);border-bottom-color:var(--gold-light);
+}
+.lookup-page>main {background:#f8f4fb}
+.lookup-page .booking-lookup {background:white;border-color:var(--line)}
+.lookup-page .booking-lookup :is(h2,.eyebrow,label) {color:var(--gold)}
+.lookup-page .booking-lookup>div>p:last-child {color:var(--muted)}
+.catalog-shell.lookup-page .booking-lookup input {
+  background:white;color:var(--ink);border-color:#c5a6d6;
+}
+.lookup-page .booking-lookup input::placeholder {color:var(--muted)}
+.catalog-shell.lookup-page .booking-lookup input:focus {
+  border-color:var(--gold-light);box-shadow:0 0 0 3px var(--lilac);outline:none;
+}
+.lookup-page :is(.booking-lookup button,.back-to-top) {background:var(--gold);color:white;border-color:var(--gold)}
+.lookup-page :is(.booking-lookup button,.back-to-top):hover {background:var(--gold-light)}
+.lookup-page .lookup-result {background:#f8f4fb;border-color:var(--lilac);color:var(--ink)}
+.lookup-page .lookup-result :is(svg,strong) {color:var(--gold)}
+.lookup-page .lookup-error {color:#a12b50}
+.catalog-shell.lookup-page .studio-footer {background:#f0e7f7;border-color:var(--lilac)}
+.lookup-page .studio-footer :is(p,small,.studio-footer-bottom,.footer-legal-links a) {
+  color:var(--muted);border-color:#d8c5e2;
+}
+.lookup-page .studio-footer-bottom {font-size:12px}
+.lookup-page .footer-legal-links a:hover {color:var(--gold)}
+.catalog-shell.lookup-page :is(a,button):focus-visible {outline:2px solid var(--gold-light);outline-offset:3px}
