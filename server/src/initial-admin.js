@@ -17,8 +17,8 @@ export async function initializeAdmin(db, env = process.env) {
     if (await tx.user.count({where:{role:{in:['ROOT','ADMIN']}}})) {
       return 'Já existe administrador no banco. Nenhuma conta adicional criada.';
     }
-    if (!email || email === 'adminsmoli' || email.length > 254 || !password || password.length < 12 || password.length > 256) {
-      return 'Administrador ausente. Configure ADMIN_EMAIL com o e-mail de acesso e ADMIN_PASSWORD com 12 a 256 caracteres no backend.';
+    if (!email || email === 'adminsmoli' || email.length > 254 || !password || password.length < 8 || password.length > 256) {
+      return 'Administrador ausente. Configure ADMIN_EMAIL com o e-mail de acesso e ADMIN_PASSWORD com 8 a 256 caracteres no backend.';
     }
     await tx.user.create({ data: {
       email, name:'adminsmoli', role:'ROOT', passwordHash:await hashPassword(password)

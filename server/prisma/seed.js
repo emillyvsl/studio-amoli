@@ -7,8 +7,8 @@ import { salonHours } from '../src/scheduling.js';
 async function seed() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
-  if (!email || !password || password.length < 12 || password.length > 256) {
-    throw new Error('Configure ADMIN_EMAIL e ADMIN_PASSWORD (12 a 256 caracteres) no server/.env.');
+  if (!email || !password || password.length < 8 || password.length > 256) {
+    throw new Error('Configure ADMIN_EMAIL e ADMIN_PASSWORD (8 a 256 caracteres) no server/.env.');
   }
   await prisma.$transaction(async tx => {
     await tx.salon.upsert({ where: { id: 1 }, update: {}, create: { id: 1, address:"R. Belém, 971 – Nova Estação, Rio Branco – AC", whatsapp:"68984066053", hours: Object.fromEntries(Object.entries(salonHours).map(([day,h])=>[day,h && {...h,close:day==="6"?1080:1050}])) } });
