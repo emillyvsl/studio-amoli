@@ -60,7 +60,7 @@ app.post('/api/bookings/lookup',async(req,res)=>{
   if(!short&&!/^BG-[A-F0-9]{24}$/.test(protocol))return res.status(404).json({error:'Protocolo não encontrado. Confira o código recebido.'});
   const b=await prisma.booking.findUnique({where:{protocol},include:{professional:{select:{name:true}}}});
   if(!b)return res.status(404).json({error:'Protocolo não encontrado. Confira o código recebido.'});
-  res.json({protocol:b.protocol,status:b.status,date:dateString(b.bookingDate),start:minutesToTime(b.startMinute),end:minutesToTime(b.endMinute),services:b.serviceNames,professional:b.professional?.name||'Profissional do salão'});
+  res.json({protocol:b.protocol,status:b.status,date:dateString(b.bookingDate),start:minutesToTime(b.startMinute),end:minutesToTime(b.endMinute),services:b.serviceNames,professional:b.professional?.name||'Profissional do studio'});
 });
 app.get('/api/catalog', async (_req,res) => {
   const [salon,services,professionals] = await Promise.all([getSalon(),prisma.service.findMany({ where: { active: true, managerOnly:false }, orderBy: { id: 'asc' } }),prisma.professional.findMany({ where: { active: true }, select: { id: true, name: true, serviceIds: true, allServices: true } })]);
@@ -149,9 +149,9 @@ app.post('/api/bookings/:id/cancel',requireBookingUser,async(req,res)=>{
    const booking=await tx.booking.findUnique({where:{id}});
    if(!booking||booking.customerId!==req.user.id)fail('Reserva não encontrada.',404);
    if(booking.status==='Cancelado')return;
-   if(booking.status!=='Aguardando pagamento'||booking.paid)fail('Esta reserva já não pode ser cancelada nesta tela. Entre em contato com o salão.',409);
+   if(booking.status!=='Aguardando pagamento'||booking.paid)fail('Esta reserva já não pode ser cancelada nesta tela. Entre em contato com o studio.',409);
    const rows=await bookingGroup(tx,booking);
-   if(await tx.payment.count({where:{bookingId:{in:rows.map(row=>row.id)},status:{in:['Aprovado','Em análise']}}}))fail('Há um pagamento registrado. Entre em contato com o salão.',409);
+   if(await tx.payment.count({where:{bookingId:{in:rows.map(row=>row.id)},status:{in:['Aprovado','Em análise']}}}))fail('Há um pagamento registrado. Entre em contato com o studio.',409);
    for(const row of rows){
      const cancelled=await tx.booking.update({where:{id:row.id},data:{status:'Cancelado',expiresAt:null}});
      await queueCancellation(tx,cancelled);

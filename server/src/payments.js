@@ -90,7 +90,7 @@ export async function verifyPayment(input, user = null) {
     if(account.recipient==='professional'&&rows.some(b=>b.professionalId!==payment.checkoutRequest.sellerId))fail('A profissional desta cobrança mudou.',409);
     let reason = rows.reduce((sum,b)=>sum+Math.round(Number(b.deposit)*100),0)===current.amount?'':'Sinais divergentes do valor cobrado.';
     for(const booking of rows) {
-      if (current.transactionId && current.transactionId !== transaction) fail('A cobrança já possui outra transação. Solicite análise ao salão.',409);
+      if (current.transactionId && current.transactionId !== transaction) fail('A cobrança já possui outra transação. Solicite análise ao studio.',409);
       if (checked.amount !== current.amount || !Number.isFinite(checked.paid_amount) || checked.paid_amount < current.amount) reason = 'Valor divergente.';
       else if (booking.status !== 'Aguardando pagamento' || !booking.expiresAt || booking.expiresAt <= new Date()) reason = 'Reserva vencida, cancelada ou alterada.';
       else {

@@ -5,7 +5,7 @@ export function bookingWhatsAppText(booking,kind){
   const time=`${hour}h${minute?String(minute).padStart(2,'0'):''}`;
   const date=booking.bookingDate.toISOString().slice(0,10).split('-').reverse().join('/');
   const services=booking.serviceNames.join(' + ');
-  const professional=booking.professional?.name||'a profissional do salão';
+  const professional=booking.professional?.name||'a profissional do studio';
   let title='Agendamento confirmado';
   let body=[
     `Oi, ${booking.clientName}! Seu horário com ${professional} está confirmado. ✨`,

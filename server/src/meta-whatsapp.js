@@ -1,4 +1,4 @@
-﻿export const metaConfigured=()=>process.env.META_WHATSAPP_ENABLED==='true'&&!!process.env.META_WHATSAPP_TOKEN&&/^\d+$/.test(process.env.META_WHATSAPP_PHONE_NUMBER_ID||'')&&/^v\d+\.\d+$/.test(process.env.META_WHATSAPP_API_VERSION||'v25.0');
+export const metaConfigured=()=>process.env.META_WHATSAPP_ENABLED==='true'&&!!process.env.META_WHATSAPP_TOKEN&&/^\d+$/.test(process.env.META_WHATSAPP_PHONE_NUMBER_ID||'')&&/^v\d+\.\d+$/.test(process.env.META_WHATSAPP_API_VERSION||'v25.0');
 export function internationalPhone(value){
   const digits=String(value||'').replace(/\D/g,'');
   const to=digits.length===10||digits.length===11?`55${digits}`:digits;
@@ -44,7 +44,7 @@ export function appointmentComponents(booking,kind){
   const end=Number.isInteger(booking.endMinute)?`${String(Math.floor(booking.endMinute/60)).padStart(2,'0')}:${String(booking.endMinute%60).padStart(2,'0')}`:time;
   const currency=value=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(value);
   const deposit=Number(booking.deposit||0),total=Number(booking.totalPrice||0);
-  const values={protocol:booking.protocol||'Sem protocolo',consultUrl:(process.env.APP_ORIGIN||'http://localhost:5173').replace(/\/$/,'')+'/consultar',clientName:booking.clientName,date,time,bookingReference:`Agendamento Studio Amoli #${booking.id} — ${booking.paid?'sinal recebido':'sinal não registrado'}`,appointmentDateTime:`${date} às ${time}`,services:booking.serviceNames?.join(', ')||'Serviço agendado',professionalName:booking.professional?.name||'Profissional do salão',timeRange:`${time} às ${end}`,depositStatus:booking.paid?`${currency(deposit)} recebido`:`${currency(deposit)} não registrado`,remaining:currency(total-(booking.paid?deposit:0))};
+  const values={protocol:booking.protocol||'Sem protocolo',consultUrl:(process.env.APP_ORIGIN||'http://localhost:5173').replace(/\/$/,'')+'/consultar',clientName:booking.clientName,date,time,bookingReference:`Agendamento Studio Amoli #${booking.id} — ${booking.paid?'sinal recebido':'sinal não registrado'}`,appointmentDateTime:`${date} às ${time}`,services:booking.serviceNames?.join(', ')||'Serviço agendado',professionalName:booking.professional?.name||'Profissional do studio',timeRange:`${time} às ${end}`,depositStatus:booking.paid?`${currency(deposit)} recebido`:`${currency(deposit)} não registrado`,remaining:currency(total-(booking.paid?deposit:0))};
   return [{type:'body',parameters:fields.split(',').map(field=>{if(!(field.trim() in values))throw new Error('Confira os campos do modelo de agendamento da Meta.');return {type:'text',text:values[field.trim()]};})}];
 }
 

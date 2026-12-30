@@ -21,7 +21,7 @@ export default function BaileysSettings({root=false}){
     [setup.providerSelected??data.configured,'Ativar a conexão do WhatsApp','Solicite a ativação do WhatsApp ao suporte.'],
     [setup.keyConfigured??data.configured,'Configurar chave de sessão','Solicite ao suporte a configuração da chave de sessão.'],
     [setup.databaseReady!==false,'Preparar o banco','Solicite ao suporte a atualização do banco de dados.'],
-    [connected,'Vincular o WhatsApp do salão','Clique em conectar e use o QR ou o código pelo telefone.']
+    [connected,'Vincular o WhatsApp do studio','Clique em conectar e use o QR ou o código pelo telefone.']
   ];
   return <section className="baileys-settings"><header><h3>Conexão WhatsApp</h3><span role="status">{labels[data.status]||data.status}{data.number?` · +${data.number}`:''}</span></header>
     {data.paused&&<p role="status">Conexões pausadas no servidor para manutenção.</p>}
@@ -43,8 +43,8 @@ export default function BaileysSettings({root=false}){
         {!!(event.badMac||event.decryptFailures)&&<small>Bad MAC {event.badMac} · Falhas de leitura {event.decryptFailures}</small>}
       </div>)}
     </details>}
-    {data.qr&&<div className="baileys-qr"><img src={data.qr} width="280" height="280" alt="QR code para conectar o WhatsApp do salão"/><p>No WhatsApp, abra Configurações → Dispositivos conectados → Conectar dispositivo e escaneie este código.</p></div>}
-    {data.status==='qr'&&<form onSubmit={e=>{e.preventDefault();action(()=>send('/admin/whatsapp/baileys/pairing',{phone}));}}><label>Conectar pelo próprio telefone<input type="tel" required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="55 + DDD + número do salão"/></label><button type="submit" className="outline-button" disabled={busy}>Gerar código de conexão</button></form>}
+    {data.qr&&<div className="baileys-qr"><img src={data.qr} width="280" height="280" alt="QR code para conectar o WhatsApp do studio"/><p>No WhatsApp, abra Configurações → Dispositivos conectados → Conectar dispositivo e escaneie este código.</p></div>}
+    {data.status==='qr'&&<form onSubmit={e=>{e.preventDefault();action(()=>send('/admin/whatsapp/baileys/pairing',{phone}));}}><label>Conectar pelo próprio telefone<input type="tel" required value={phone} onChange={e=>setPhone(e.target.value)} placeholder="55 + DDD + número do studio"/></label><button type="submit" className="outline-button" disabled={busy}>Gerar código de conexão</button></form>}
     {data.code&&<div className="baileys-pairing"><strong>{data.code}</strong><p>No WhatsApp, escolha conectar dispositivo usando número de telefone e digite este código.</p></div>}
     <div className="google-actions"><button type="button" className="gold-button" disabled={busy||coolingDown||!ready||['connected','connecting','reconnecting','qr','invalid'].includes(data.status)} onClick={()=>action(()=>send('/admin/whatsapp/baileys/connect',{}))}>Conectar WhatsApp</button>
     {root&&!data.paused&&data.status!=='disconnected'&&<button type="button" className="outline-button" disabled={busy} onClick={()=>action(async()=>{if(await confirmAction('Desconectar WhatsApp?','Esta ação remove as credenciais salvas. Será necessário autorizar um novo pareamento. As mensagens pendentes continuarão na fila.','Desconectar'))await send('/admin/whatsapp/baileys',{},'DELETE');})}>Desconectar</button>}</div>

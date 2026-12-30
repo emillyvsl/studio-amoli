@@ -91,7 +91,7 @@ export default function ServiceHoursEditor({value,onChange,salonHours={},duratio
     onChange(period?savePeriod(base,period,next):next);setDraft(null);setError('');
   }
   return <fieldset className="service-hours-editor" disabled={disabled}><legend>Disponibilidade do serviço</legend>
-    <p>Segue os dias e horários do salão. Adicione uma exceção para personalizar a agenda deste serviço.</p>
+    <p>Segue os dias e horários do studio. Adicione uma exceção para personalizar a agenda deste serviço.</p>
     {!groups.length&&<p className="service-exceptions-empty">Nenhuma exceção cadastrada.</p>}
     <div className="service-exceptions-list">{groups.map(group=><article className="service-exception" key={group.key}><div><strong>{exceptionLabel(group)}</strong><p>{group.type==='closed'?'Serviço indisponível':`${group.type==='extra'?'Horário extra':'Horário próprio'} das ${time(group.open)} às ${time(group.close)}`}{group.type==='extra'?group.fee>0?` · + ${money(group.fee)}`:' · Sem taxa adicional':''}</p></div><div className="crud-row-actions"><button type="button" aria-label={group.type==='extra'?`Editar horário extra ${time(group.open)} de ${exceptionLabel(group)}`:`Editar exceção ${exceptionLabel(group)}`} onClick={()=>start(group)}><Pencil size={15}/>Editar</button><button type="button" aria-label={group.type==='extra'?`Remover horário extra ${time(group.open)} de ${exceptionLabel(group)}`:`Remover exceção ${exceptionLabel(group)}`} onClick={()=>onChange(removeException(value,group,salonHours))}><Trash2 size={15}/>Remover</button></div></article>)}</div>
     {!draft?<button type="button" className="outline-button" onClick={()=>start(null)}><Plus size={17}/>Adicionar exceção</button>:<div className="service-exception-form">

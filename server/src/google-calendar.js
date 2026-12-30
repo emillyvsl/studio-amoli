@@ -41,13 +41,13 @@ export function bookingEvent(booking,salon={}){
   return {summary:`Studio Amoli — ${services}`,
     description:[
       'Agendamento confirmado no Studio Amoli','',
-      `Cliente: ${booking.clientName}`,`Profissional: ${booking.professional?.name||'Profissional do salão'}`,
+      `Cliente: ${booking.clientName}`,`Profissional: ${booking.professional?.name||'Profissional do studio'}`,
       `Serviço: ${services}`,`Data: ${date.split('-').reverse().join('/')}`,
       `Horário: ${time(booking.startMinute)} às ${time(booking.endMinute)} (Rio Branco)`,
       `WhatsApp: ${whatsapp}`,`Protocolo: ${booking.protocol||`Reserva #${booking.id}`}`,
       ...(salon.address?[`Local: ${salon.address}`]:[]),'',
       `Consulte seu agendamento: ${lookup.href}`,'',
-      'Para dúvidas, cancelamentos ou reagendamentos, fale com o salão pelo WhatsApp (68) 98406-6053: https://wa.me/5568984066053','',
+      'Para dúvidas, cancelamentos ou reagendamentos, fale com o studio pelo WhatsApp (68) 98406-6053: https://wa.me/5568984066053','',
       'Alterar este evento no Google não altera a reserva no sistema.'
     ].join('\n'),
     ...(salon.address?{location:salon.address}:{}),
