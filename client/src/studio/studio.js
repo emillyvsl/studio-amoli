@@ -76,21 +76,45 @@ newServicePhotos.forEach((name,index)=>servicePhotos.set(name,{
   src:"/images/service-references.webp",size:"400% 400%",
   pos:(index%4)*100/3+"% "+Math.floor(index/4)*100/3+"%",ratio:"3 / 2"
 }));
+function loadCatalogImage(img,src,onFailure){
+  let retried=false;
+  img.onerror=()=>{
+    if(!retried&&src.startsWith("/images/")){
+      retried=true;
+      setTimeout(()=>{img.src=src;},800);
+      return;
+    }
+    img.onerror=null;
+    onFailure();
+  };
+  img.src=src;
+}
 function servicePhoto(item){
   const photo=servicePhotos.get(item.name);
-  if(!photo&&!item.photo&&!item.image)return textNode("div","","catalog-photo");
-  if(serviceImage(item)){
-    const frame=document.createElement("div");frame.className="catalog-photo";
-    const img=document.createElement("img");img.className="catalog-real-photo";img.src=serviceImage(item);img.alt="Foto de "+item.name+" do catálogo";img.loading="lazy";img.decoding="async";
-    frame.append(img);
-    return frame;
-  }
   const frame=document.createElement("div");frame.className="catalog-photo";
-  frame.setAttribute("role","img");frame.setAttribute("aria-label","Imagem ilustrativa de "+item.name);
-  const tile=document.createElement("span");tile.className="catalog-photo-image";
-  tile.style.backgroundImage='url("'+photo.src+'")';tile.style.backgroundSize=photo.size;
-  tile.style.backgroundPosition=photo.pos;tile.style.aspectRatio=photo.ratio;
-  frame.append(tile,textNode("span","Imagem ilustrativa","image-source"));return frame;
+  const src=serviceImage(item);
+  if(src){
+    const img=document.createElement("img");img.className="catalog-real-photo";img.alt="Foto de "+item.name+" do catálogo";img.loading="lazy";img.decoding="async";
+    frame.append(img);
+    img.style.visibility='hidden';
+    img.onload=()=>{img.style.visibility='';};
+    loadCatalogImage(img,src,()=>{img.remove();showIllustration();});
+  }else showIllustration();
+  return frame;
+
+  function showIllustration(){
+    if(!photo){frame.hidden=true;return;}
+    frame.setAttribute("role","img");frame.setAttribute("aria-label","Imagem ilustrativa de "+item.name);
+    const tile=document.createElement("span");tile.className="catalog-photo-image";
+    tile.style.backgroundSize=photo.size;
+    tile.style.backgroundPosition=photo.pos;tile.style.aspectRatio=photo.ratio;
+    const preview=new Image();
+    preview.onload=()=>{
+      tile.style.backgroundImage='url("'+photo.src+'")';
+      frame.append(tile,textNode("span","Imagem ilustrativa","image-source"));
+    };
+    loadCatalogImage(preview,photo.src,()=>{frame.hidden=true;});
+  }
 }
 const $=(selector)=>document.querySelector(selector);
 const $$=(selector)=>[...document.querySelectorAll(selector)];
@@ -164,7 +188,7 @@ $("#reset-services").addEventListener("click",()=>{
   $("#service-search").focus({preventScroll:true});
 });
 function renderServices(){
-  if(catalogStatus!=="ready"){
+  if(catalogStatus==="loading"||catalogStatus==="unavailable"){
     $("#service-grid").replaceChildren();
     $("#catalog-count").textContent=catalogStatus==="loading"?"Carregando serviços…":"Agendamento online indisponível. Consulte o Studio pelo WhatsApp.";
     return;
@@ -177,6 +201,10 @@ function renderServices(){
   if(selected)$("#professional-filter-label").textContent="Serviços realizados por "+selected.name;
   const list=catalog.filter(item=>(category==="Todos"||category===item.category)&&normal(item.name).includes(normal(search))&&(!professionalFilter||item.providers.some(p=>p.id===professionalFilter))&&(styleFilter==="Todos"||item.style===styleFilter)&&(fillFilter==="Todos"||(item.fill!=null&&String(item.fill)===fillFilter)));
   $("#catalog-count").textContent=list.length+" "+(list.length===1?"serviço encontrado":"serviços encontrados");
+  if(catalogStatus==="preview"){
+    $("#catalog-count").textContent="Agendamento temporariamente indisponível. Mostrando o catálogo de referência. ";
+    $("#catalog-count").append(action("Tentar novamente",()=>location.reload(),true));
+  }
   const grid=$("#service-grid");grid.replaceChildren();
   if(!list.length){grid.append(textNode("p","Nenhum serviço encontrado. Tente outra busca ou categoria.","no-results"));return;}
   categories.forEach(cat=>{
@@ -202,7 +230,9 @@ function renderServices(){
       if(!item.providers.length)names.append(textNode("span","A confirmar","provider-name"));
       providers.append(names);
       let button;
-      if(item.providers.length){
+      if(catalogStatus==="preview"&&item.price!=null){
+        button=action("Agendamento indisponível",null,true,true);
+      }else if(item.providers.length){
         button=action(item.price==null?"Consultar pelo WhatsApp":"Selecionar serviço",()=>openBooking(item),true);
         button.setAttribute("aria-label",(item.price==null?"Consultar pelo WhatsApp · ":"Selecionar ")+item.name);
       }else{
@@ -230,7 +260,8 @@ function renderServices(){
         contact.target="_blank";contact.rel="noopener noreferrer";
         content.append(contact);
       }
-      content.append(duration,providers,button);
+      if(catalogStatus==="ready")content.append(duration,providers);
+      content.append(button);
       card.append(servicePhoto(item),content);cards.append(card);
     });
     section.append(heading,cards);grid.append(section);
@@ -317,7 +348,20 @@ function openBooking(item){
   location.href='/agendar?'+new URLSearchParams({servico:item.name})
 }
 navigate()
-api('/catalog').then(({services:bookable,quotes:consultations=[],professionals:team})=>{
+function loadCatalog(attempt=0){
+  const catalogRequest=new AbortController();
+  const catalogTimeout=setTimeout(()=>catalogRequest.abort(),20000);
+  return api('/catalog',{signal:catalogRequest.signal}).catch(()=>{
+    if(catalogStatus!=="preview"){
+      catalogStatus="preview";
+      if(page==='servicos')renderServices();
+    }
+    if(attempt<3)setTimeout(()=>loadCatalog(attempt+1),3000*2**attempt);
+  }).finally(()=>clearTimeout(catalogTimeout)).then(data=>{
+    if(data)applyCatalog(data);
+  });
+}
+function applyCatalog({services:bookable,quotes:consultations=[],professionals:team}){
   const services=[...bookable,...consultations];
   const live=services.map(service=>{
     const item=defaults.find(s=>s.name===service.name && s.category===service.category);
@@ -339,4 +383,5 @@ api('/catalog').then(({services:bookable,quotes:consultations=[],professionals:t
   for(const s of catalog)if(!categories.includes(s.category))categories.push(s.category);
   if(page==='servicos')renderServices();
   if(page==='inicio')renderGallery();
-}).catch(()=>{catalogStatus="unavailable";if(page==='servicos')renderServices();});
+}
+loadCatalog();
