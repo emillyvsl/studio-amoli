@@ -25,7 +25,7 @@ export function DashboardShell({user,tab,setTab,workspace,bookings,onLogout,chil
   },[menu]);
   const admin=['ROOT','ADMIN','MANAGER'].includes(user.role);
   const root=['ROOT','ADMIN'].includes(user.role);
-  const tabs=admin?['Agenda','Histórico','Relatórios','Serviços','Categorias','Clientes',...(root?['Pagamentos']:[]),'WhatsApp','Funcionamento','Equipe','Bloqueios','Meu perfil']:['Agenda','Meu perfil'];
+  const tabs=admin?['Agenda','Serviços','Categorias','Clientes','Equipe','Relatórios','Bloqueios','Funcionamento','WhatsApp',...(root?['Pagamentos']:[]),'Histórico','Meu perfil']:['Agenda','Meu perfil'];
   const pending=bookings.filter(b=>b.status==='Aguardando pagamento').length;
   const nextConfirmed=bookings.filter(b=>b.booking_date>=today()&&b.status==='Confirmado').sort((a,b)=>a.booking_date.localeCompare(b.booking_date)||a.start_minute-b.start_minute);
   const name=workspace?.salon.name||'Studio Amoli';
