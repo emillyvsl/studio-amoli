@@ -591,14 +591,23 @@ nav a.active:after{background:var(--gold)}
   .service-tools input[type=search],.service-tools select{border-color:var(--border)}
   .service-tools:has(#catalog-style-filters[hidden]){grid-template-columns:minmax(0,1fr) auto}
 }
-.catalog-card:has(> .catalog-photo:not([hidden])){
-  --arch-height:clamp(80px,11vw,145px);
-  border-radius:50% 50% 9px 9px / var(--arch-height) var(--arch-height) 9px 9px;
+.catalog-card:has(> .catalog-photo:not([hidden])){border-top-width:1px}
+.catalog-card > .catalog-photo{
+  width:84%;margin:18px auto 0;aspect-ratio:10 / 11;
+  border:1px solid #998f98;border-radius:50% 50% 0 0 / 45.45% 45.45% 0 0;
+  box-sizing:border-box;
 }
-.catalog-card > .catalog-photo{aspect-ratio:4 / 3}
-@media(max-width:620px){
-  .catalog-card:has(> .catalog-photo:not([hidden])){--arch-height:min(30vw,15svh,135px)}
+.catalog-card .catalog-photo-image{
+  width:auto;height:100%;top:0;left:50%;transform:translateX(-50%);
 }
+.catalog-card .catalog-real-photo[src$="/fio-a-fio.webp"]{transform:rotate(90deg) scale(1.12) translate(-50%,-55%)}
+.catalog-card .catalog-real-photo[src$="/henna.webp"]{transform:rotate(90deg) scale(1.12) translate(-50%,-50%)}
+.catalog-card .catalog-real-photo[src$="/fox-eyes.webp"]{transform:rotate(49deg) scale(1.52) translate(-50%,-54%)}
+.catalog-card .catalog-real-photo[src$="/egipcio.webp"]{transform:rotate(-70deg) scale(1.42) translate(-50%,-53%)}
+.catalog-card .catalog-real-photo[src$="/sirena.webp"]{--zoom:1.5;--focus:50%}
+.catalog-card .catalog-real-photo[src$="/kim-kardashian.webp"]{--zoom:1.44;--x:50%;--focus:56%}
+.catalog-card .catalog-real-photo[src$="/aura.webp"]{--zoom:1.25;--x:50%}
+.catalog-card .catalog-real-photo[src$="/luxo.webp"],.catalog-card .catalog-real-photo[src$="/glamour.webp"]{--zoom:1.52;--x:50%;--focus:50%}
 @media(min-width:961px) and (max-width:1120px){
   .service-tools{grid-template-columns:minmax(0,1fr) auto;gap:14px}
   .service-tools .catalog-style-filters{grid-column:1/-1;grid-template-columns:1fr 1fr}
@@ -612,8 +621,7 @@ nav a.active:after{background:var(--gold)}
   .catalog-card-content{display:contents}
   .catalog-card-content>*{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
   .catalog-card .catalog-photo{
-    grid-area:1/1/2/-1;aspect-ratio:auto;width:auto;margin:0 -13px 3px;
-    height:clamp(138px,min(58vw,29svh),258px);border:0;
+    grid-area:1/1/2/-1;width:min(88%,36svh);margin:14px auto 3px;
   }
   .catalog-card .catalog-name{grid-area:2/1;align-self:center;font-size:21px;font-weight:600}
   .catalog-card .catalog-prices{grid-area:2/2;align-self:center;padding:0;text-align:right}
@@ -638,7 +646,6 @@ nav a.active:after{background:var(--gold)}
 }
 @media(max-width:620px) and (max-height:600px){
   .catalog-card{row-gap:5px;padding-bottom:8px}
-  .catalog-card .catalog-photo{height:24svh}
   .catalog-card .catalog-specs,.catalog-card .catalog-maintenance{padding-block:5px}
   .catalog-card .catalog-name{font-size:19px}
 }
